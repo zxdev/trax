@@ -20,6 +20,39 @@ let kUsage = "usage: TraxPTYDaemon --daemon <sessionId> <projectPath> [--agent <
 
 let argv = CommandLine.arguments
 
+/// All an isolated session's claude inherits. Applied twice: before the login shell, and again after it, because the
+/// user's profile can export cloud keys and tokens. TRAX_SECRET_* are the secrets the user allowed.
+func minimalEnvironment(_ env: [String: String], also extra: Set<String> = []) -> [String: String] {
+    let keep = extra.union(["HOME", "USER", "LOGNAME", "SHELL", "PATH", "TERM", "COLORTERM", "LANG", "TMPDIR", "TZ"])
+    return env.filter { keep.contains($0.key) || $0.key.hasPrefix("LC_") || $0.key.hasPrefix("TRAX_SECRET_") }
+}
+
+/// Secrets arrive as TRAX_SECRET_<NAME> (never as arguments, which `ps` shows) and reach claude as <NAME>.
+func namingSecrets(_ env: [String: String]) -> [String: String] {
+    let forbidden: Set<String> = ["PATH", "HOME", "SHELL", "USER", "LOGNAME", "TERM", "TMPDIR", "IFS", "PWD"]
+    let prefix = "TRAX_SECRET_"
+    var out = env
+    for (key, value) in env where key.hasPrefix(prefix) {
+        let name = String(key.dropFirst(prefix.count)), up = name.uppercased()
+        if !name.isEmpty, !forbidden.contains(up), !up.hasPrefix("DYLD_"), !up.hasPrefix("LD_") { out[name] = value }
+        out[key] = nil
+    }
+    return out
+}
+
+// `--exec-minimal <program> <args…>`: the login shell of an isolated session ends in this. PATH is the shell's.
+if argv.count >= 3, argv[1] == "--exec-minimal" {
+    let old = ProcessInfo.processInfo.environment
+    let new = namingSecrets(minimalEnvironment(old, also: ["PWD"]))
+    for key in old.keys where new[key] == nil { unsetenv(key) }
+    for (key, value) in new { setenv(key, value, 1) }
+    var cArgs: [UnsafeMutablePointer<CChar>?] = argv.dropFirst(2).map { strdup($0) }
+    cArgs.append(nil)
+    execvp(argv[2], cArgs)
+    perror(argv[2])
+    exit(127)
+}
+
 // `--exec <program> <args…>`: how the daemon launches its child. posix_spawn can put the child in a new session but
 // can't give that session a controlling terminal, and without one Ctrl-C, resizing and hang-up never reach it.
 if argv.count >= 3, argv[1] == "--exec" {
@@ -131,12 +164,7 @@ func spawnChildInPTY(cols: UInt16, rows: UInt16) {
     posix_spawnattr_setflags(&attrs, Int16(POSIX_SPAWN_SETSID))
 
     var env = ProcessInfo.processInfo.environment
-    if scrubEnv {
-        // Isolated: keep only what a login shell and claude need. Secrets arrive as TRAX_SECRET_* and
-        // are handled below; everything else the user's environment carried (cloud keys, tokens) is dropped.
-        let keep: Set<String> = ["HOME", "USER", "LOGNAME", "SHELL", "PATH", "TERM", "COLORTERM", "LANG", "TMPDIR", "TZ"]
-        env = env.filter { keep.contains($0.key) || $0.key.hasPrefix("LC_") || $0.key.hasPrefix("TRAX_SECRET_") }
-    }
+    if scrubEnv { env = minimalEnvironment(env) }
     // If Trax itself was started from inside a Claude Code session, its environment carries that
     // session's markers; claude would then think it is a child session and not save its transcript.
     let sessionVars: Set<String> = [
@@ -149,15 +177,8 @@ func spawnChildInPTY(cols: UInt16, rows: UInt16) {
     for key in Array(env.keys) where sessionVars.contains(key) || sessionPrefixes.contains(where: key.hasPrefix) {
         env[key] = nil
     }
-    // Secrets arrive as TRAX_SECRET_<NAME> (never as arguments, which `ps` shows) and reach claude as <NAME>.
-    let forbidden: Set<String> = ["PATH", "HOME", "SHELL", "USER", "LOGNAME", "TERM", "TMPDIR", "IFS", "PWD"]
-    let secretPrefix = "TRAX_SECRET_"
-    for key in Array(env.keys) where key.hasPrefix(secretPrefix) {
-        let name = String(key.dropFirst(secretPrefix.count))
-        let up = name.uppercased()
-        if !name.isEmpty, !forbidden.contains(up), !up.hasPrefix("DYLD_"), !up.hasPrefix("LD_") { env[name] = env[key] }
-        env[key] = nil
-    }
+    let minimalClaude = scrubEnv && !runShell          // its secrets are named by --exec-minimal, after the shell
+    if !minimalClaude { env = namingSecrets(env) }
     env["TERM"] = "xterm-256color"
     env["COLORTERM"] = "truecolor"
     let home = NSHomeDirectory()
@@ -172,8 +193,10 @@ func spawnChildInPTY(cols: UInt16, rows: UInt16) {
     claudeArgs += extraClaudeArgs
     let shell = env["SHELL"] ?? "/bin/zsh"
     // Login shell so PATH/aliases match the user's terminal; args pass as "$@", never re-parsed. --shell runs an interactive shell instead of claude.
-    let argvList = runShell ? [shell, "-l", "-i"] : [shell, "-l", "-c", "exec claude \"$@\"", "claude"] + claudeArgs
     let program = Bundle.main.executablePath ?? argv[0]
+    let argvList = runShell ? [shell, "-l", "-i"]
+        : minimalClaude ? [shell, "-l", "-c", "exec \"$0\" --exec-minimal claude \"$@\"", program] + claudeArgs
+        : [shell, "-l", "-c", "exec claude \"$@\"", "claude"] + claudeArgs
     var cArgs: [UnsafeMutablePointer<CChar>?] = ([program, "--exec"] + argvList).map { strdup($0) }
     cArgs.append(nil)
     defer {
