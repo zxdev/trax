@@ -126,5 +126,9 @@ struct TraxApp: App {
             }
         }
         .defaultSize(width: 1100, height: 720)
+        MenuBarExtra("Trax sessions",
+                     systemImage: Attention.waiting(in: discovery.allSessions).isEmpty ? "terminal" : "exclamationmark.bubble.fill") {
+            SessionMenu(discovery: discovery)
+        }
     }
 }

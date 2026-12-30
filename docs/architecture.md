@@ -83,6 +83,10 @@ written once per content block with the same id; the last record wins. Subagent 
 tool calls: a foreground run completes with its result (including `totalTokens`); a background run stays active
 until a later `<task-notification>` message reports `completed` or `failed`. Totals exclude cache reads.
 
+**Waiting sessions** (`Attention`): after each scan, Trax daemon sessions whose Claude reports `"status": "waiting"`
+set the Dock badge, and each newly waiting one posts a notification. The menu bar list (`SessionMenu`) reads the same
+scan.
+
 ## Terminal and tabs
 
 Terminals are [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) views (4,000 lines of scrollback) inside a
@@ -194,10 +198,10 @@ Sources/
     Models/                        ClaudeModels (sessions, usage, runs), BranchModels, ForgeModels, KeystoreModels
     Services/                      SessionDiscoveryService, TranscriptIndex, TranscriptExporter, Isolation,
                                    ForgeService, KeystoreService, ConfigStoreService, FontSettings,
-                                   BranchService, BranchMerge, ClaudeRunner, Worktrees, UnixSocket, RunningSessions, TextFile, Frontmatter,
+                                   BranchService, BranchMerge, ClaudeRunner, Worktrees, UnixSocket, RunningSessions, TextFile, Frontmatter, Attention,
                                    MarkdownHTML, MarkdownText, ConceptIndex, ClaudeNotes, GraphLayout, GraphModel
     Views/                         MainWorkspaceView, SidebarView, TerminalPaneView, TerminalTabs, MarkdownEditorView, MarkdownPreview,
-                                   ForgeViews, KeystoreSheet, IsolatedSessionSheet, OrganizerSheetView, BranchViews, GraphWindow
+                                   ForgeViews, KeystoreSheet, IsolatedSessionSheet, OrganizerSheetView, BranchViews, GraphWindow, SessionMenu
 Tests/TraxTests/                 Swift Testing suites
 Resources/                         app icon, Info.plist template
 scripts/                           build-app, make-dmg, install, uninstall, test

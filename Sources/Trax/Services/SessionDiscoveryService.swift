@@ -276,6 +276,7 @@ final class SessionDiscoveryService: ObservableObject {
     var branchIndex: (() -> BranchIndex)?                       // sessions Trax forked, from BranchService
     @Published var notice: String?
     private let scanner = SessionScanner()
+    private let attention = Attention()
     private var pinned: [String] = []
     private var revealed: Set<String> = []          // ended sessions to list even if they're older than `historyWindow`
     private var timer: Timer?
@@ -307,6 +308,10 @@ final class SessionDiscoveryService: ObservableObject {
             attributes: [.posixPermissions: 0o700])
         pinned = scanner.loadPinned()
         refresh()
+        attention.open = { [weak self] id in
+            self?.selectedID = id
+            AppDelegate.showMain?()
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
@@ -324,6 +329,7 @@ final class SessionDiscoveryService: ObservableObject {
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 self.projectSections = sections
+                self.attention.update(self.allSessions, selected: self.selectedID)
                 self.scanning = false
             }
         }

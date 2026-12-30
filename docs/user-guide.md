@@ -92,6 +92,16 @@ seen in transcripts. The dot and text show **Active / Complete / Failed / Idle**
 
 **Forges** and **Skills & Tools** are described below.
 
+### When a session needs you
+
+While a session Trax runs is waiting for your answer (a permission prompt, for example), the Dock icon shows how many
+are waiting and you get a notification; click it to go to the session. macOS asks whether to allow notifications the
+first time. You don't get one for the terminal you're looking at.
+
+The **menu bar** icon lists every session Trax is running, waiting ones first, and works with the window closed. It
+changes to a `!` bubble while something is waiting. A `claude` you start by hand inside a Trax shell, or in another
+terminal or editor, isn't counted.
+
 ### Terminal tabs
 
 Every session you open becomes a tab. Open tabs stay connected, so switching is instant and each keeps its own
