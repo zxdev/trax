@@ -20,7 +20,7 @@ New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](do
 ## Features
 
 - **Session overview** by project: Trax's own sessions, ones running in other terminals, and resumable history,
-  with live status and token counts.
+  with live status and token counts. Search by title, project or branch; sessions waiting for you are listed on top.
 - **Alerts**: when a session needs your input, a Dock badge and a notification say so; a menu bar list reaches any
   running session, even with the window closed.
 - **Durable sessions**: each runs in a background daemon behind a user-only (0600) Unix socket, so it survives

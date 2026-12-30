@@ -35,11 +35,12 @@ skills, prompts, API keys) gets copied between projects by hand. Trax addresses 
    transcripts, the live-session list or history, with exportable, secret-redacted transcripts.
 8. **Editor.** Tabbed Markdown/text editor with a formatted preview, for `CLAUDE.md`, skills and agents.
 9. **Alerts.** A Dock badge and a notification when a session needs input, and a menu bar list of running sessions.
+   The sidebar lists waiting sessions on top, and searches sessions by title, project or branch.
 
 ## Maturity: what is and isn't established
 
 **Verified by running the real app** (not just compiling): session discovery, attach, resume, takeover, shells and
-tabs, project sections, the editor, the organizer, Forge loading, the keystore (including scoping), the Dock badge, notifications and menu bar list, isolated
+tabs, project sections, the editor, the organizer, Forge loading, the keystore (including scoping), the Dock badge, notifications and menu bar list, the waiting block and search, isolated
 sessions end to end (including resume and the blocking of cross-session reads), transcript export, text sizing,
 and the packaged `.app` and disk image. Automated tests cover the logic, the daemon's environment and the uninstaller.
 

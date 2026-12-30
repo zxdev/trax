@@ -84,8 +84,8 @@ tool calls: a foreground run completes with its result (including `totalTokens`)
 until a later `<task-notification>` message reports `completed` or `failed`. Totals exclude cache reads.
 
 **Waiting sessions** (`Attention`): after each scan, Trax daemon sessions whose Claude reports `"status": "waiting"`
-set the Dock badge, and each newly waiting one posts a notification. The menu bar list (`SessionMenu`) reads the same
-scan.
+set the Dock badge, and each newly waiting one posts a notification. The menu bar list (`SessionMenu`) and the sidebar's
+waiting block read the same scan; the block also includes sessions running outside Trax.
 
 ## Terminal and tabs
 
