@@ -200,6 +200,7 @@ Tests/TraxTests/                 Swift Testing suites
 Resources/                         app icon, Info.plist template
 scripts/                           build-app, make-dmg, install, uninstall, test
 packaging/homebrew/                cask template
+docs/                              welcome, executive summary, user guide, architecture, releasing, images
 ```
 
 ## Decisions worth knowing

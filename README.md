@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/icon.png" width="128" alt="Trax app icon"></p>
+
 # Trax
 
 **One window for all your Claude Code sessions.** Trax is a native macOS app that lists every Claude session on
@@ -6,7 +8,11 @@ and resumes or takes over sessions started elsewhere. It also carries the things
 a shelf of reusable agents and skills, a Keychain-backed secret store, a tabbed editor, and *isolated* sessions
 that can't see your other work.
 
-> **Status: 0.2.0, early.** It works and has been exercised end to end on macOS 27 / Apple silicon, but it is young.
+![The Trax window: sessions grouped by project on the left, a terminal tab in the middle, and the editor on the right](docs/images/window.png)
+
+*Trax 0.2.0 with example projects.*
+
+> **Status: 0.2.0, early.** It works and has been exercised end to end on macOS 26 / Apple silicon, but it is young.
 > Read the [executive summary](docs/executive-summary.md) for exactly what is and isn't established.
 
 New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](docs/user-guide.md).
@@ -30,15 +36,39 @@ New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](do
   window. *Find Related* on a session shows the others about the same things.
 - **Editor** with tabs and preview; **text size** controls (⌘+ / ⌘− / ⌘0).
 
+## Privacy and safety
+
+- Trax reads your Claude transcripts on your Mac and never uploads or changes them. It makes no network connections of
+  its own; Claude Code talks to Anthropic as usual (comparing a branch with its parent asks Claude to read both), and git
+  fetches any forge you add by URL.
+- Secrets are stored in the macOS Keychain. A session gets them as environment variables, so what runs in it can read them.
+- *Take over* stops the other `claude` process and resumes its conversation in Trax. It always asks first.
+
+**Known limits**
+
+- *Isolated* sessions are not a security boundary: they can't see your other sessions, but they can use the network.
+- Builds aren't signed with a Developer ID, and there has been no outside security review.
+
 ## Install
+
+You need **macOS 14 or later** and [Claude Code](https://claude.com/claude-code) (`claude`), installed and logged in.
+The disk image is for Apple silicon only.
 
 | | |
 |---|---|
+| **Disk image** | Download it from the [latest release](https://github.com/zxdev/trax/releases/latest) and drag **Trax** to **Applications**. It isn't signed with a Developer ID, so macOS blocks it the first time: open it once, then go to *System Settings → Privacy & Security* and choose **Open Anyway**. |
 | **From source** | `git clone https://github.com/zxdev/trax.git && cd trax && scripts/install.sh` (needs the Swift toolchain: `xcode-select --install`) |
-| **Disk image** | Download it from the [latest release](https://github.com/zxdev/trax/releases/latest) (Apple silicon only) and drag **Trax** to **Applications**. It isn't signed with a Developer ID, so *right-click → Open* the first time. |
 | **Homebrew** | A cask is prepared (`packaging/homebrew/`) but not yet published; see [releasing](docs/releasing.md#homebrew). |
 
-Requires **macOS 14+** and [Claude Code](https://claude.com/claude-code) (`claude`) installed and logged in.
+To remove it, run `scripts/uninstall.sh` from a copy of the source, or quit Trax, choosing **Stop All**
+if it asks, and drag it to the Trash. Your projects
+and `~/.claude` are left alone; Trax's own files are in `~/.trax`.
+
+## Quick start
+
+1. Open Trax. Your recent Claude sessions are already listed on the left, by project.
+2. Click one and choose **Resume in Trax**, or press **⇧⌘N** for a new session.
+3. Close the window when you like. When you quit, Trax asks whether to keep sessions running.
 
 ## Build, test, package
 
@@ -54,15 +84,6 @@ For development you can also run `swift build` and launch `.build/debug/Trax` di
 build system fails with *"Could not initialize build system"* (it does on some Command-Line-Tools-only setups), use
 `swift build --build-system native`; the scripts do this automatically.
 
-## Repository layout
-
-```
-Sources/Trax/            the app (SwiftUI)          Tests/TraxTests/   unit tests
-Sources/TraxPTYDaemon/   the per-session daemon     scripts/             build, test, package
-Resources/                 icon, Info.plist template  packaging/homebrew/  cask template
-docs/                      welcome, executive summary, user guide, architecture, releasing
-```
-
 ## Documentation
 
 | | |
@@ -73,10 +94,13 @@ docs/                      welcome, executive summary, user guide, architecture,
 | [Architecture](docs/architecture.md) | processes, protocol, discovery, isolation design, decisions |
 | [Releasing](docs/releasing.md) | versioning, signing, notarizing, disk image, Homebrew |
 
+## Feedback
+
+Report bugs and ideas in [Issues](https://github.com/zxdev/trax/issues). Leave secrets and private transcripts out.
+For a security problem, follow [SECURITY.md](SECURITY.md) instead.
+
 ## Licence
 
 Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Trax links
 [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) (MIT); its licence is in
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and ships inside the app.
-
-To report a security problem, see [SECURITY.md](SECURITY.md).

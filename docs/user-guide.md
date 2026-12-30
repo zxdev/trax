@@ -4,8 +4,8 @@
 
 **From the disk image** (easiest; Apple silicon only): download `Trax-<version>.dmg` from the
 [latest release](https://github.com/zxdev/trax/releases/latest), open it, and drag **Trax** onto **Applications**.
-Because the app is not yet signed with a Developer ID, macOS may say it "can't be opened". Right-click the app,
-choose **Open**, then **Open** again; or allow it under *System Settings → Privacy & Security*. Or, from a terminal:
+Because the app is not yet signed with a Developer ID, macOS blocks it the first time. Open it once, then go to
+*System Settings → Privacy & Security* and choose **Open Anyway**. (On macOS 14 you can also right-click it and choose **Open**.) Or, from a terminal:
 `xattr -dr com.apple.quarantine /Applications/Trax.app`.
 
 **From source** (needs the Swift toolchain: `xcode-select --install`):
@@ -316,7 +316,7 @@ create a teammate (`agents/`) or a skill (`skills/`), or save a file you opened 
 
 ## Troubleshooting
 
-- **"Trax can't be opened"** — see *Install* above (right-click → Open).
+- **"Trax can't be opened"** — see *Install* above (System Settings → Privacy & Security → Open Anyway).
 - **A new session says `claude: command not found`** — Trax launches Claude through your login shell. Make sure
   `claude` works in a fresh Terminal window.
 - **A session sits on "Do you trust this folder?"** — answer it in the terminal; it's Claude Code's first-run prompt.

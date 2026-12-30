@@ -4,7 +4,7 @@
 
 - **Signing.** Without a *Developer ID Application* certificate (Apple Developer Program, US$99/year) the app is
   signed ad-hoc: fine on the Mac that built it, but other Macs show a Gatekeeper warning and users must
-  right-click → Open. For smooth installs you need that certificate **and notarization**.
+  approve the app in System Settings → Privacy & Security. For smooth installs you need that certificate **and notarization**.
 - **Where it lives.** The Homebrew steps below assume a public GitHub repository.
 
 ## Cut a release
@@ -59,7 +59,7 @@ What you need, and what's already prepared:
    Copy `dist/trax.rb` to `Casks/trax.rb` in the tap, commit, push. Repeat for each release (the
    version and sha256 change; the DMG's URL is derived from the version).
 4. **Gatekeeper.** Homebrew downloads with the quarantine flag set, so an ad-hoc-signed app triggers the same
-   warning as a manual download. A personal tap tolerates that (put the right-click-Open note in your README), but
+   warning as a manual download. A personal tap tolerates that (the README says how to approve the app), but
    Homebrew's official cask repository expects apps to be signed and notarized, so submitting there requires the
    Developer ID steps above.
 
