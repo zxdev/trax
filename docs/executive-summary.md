@@ -40,8 +40,7 @@ skills, prompts, API keys) gets copied between projects by hand. Trax addresses 
 **Verified by running the real app** (not just compiling): session discovery, attach, resume, takeover, shells and
 tabs, project sections, the editor, the organizer, Forge loading, the keystore (including scoping), isolated
 sessions end to end (including resume and the blocking of cross-session reads), transcript export, text sizing,
-and the packaged `.app` and disk image. 46 automated tests cover the logic, and were checked to fail when the
-code is deliberately broken.
+and the packaged `.app` and disk image. Automated tests cover the logic, the daemon's environment and the uninstaller.
 
 **Not established or known limits**
 
@@ -56,8 +55,8 @@ code is deliberately broken.
 
 ## Risks worth knowing
 
-- It reads `~/.claude` (transcripts, session registry). That is local, but it is sensitive data; Trax only
-  reads it and never uploads it.
+- It reads `~/.claude` (transcripts, session registry). That is local, but it is sensitive data; Trax never
+  uploads it or changes it. It adds files to `~/.claude` only when you create a teammate or a skill.
 - *Take over* sends SIGTERM to the other `claude` process. It always asks first.
 - Anyone who can run code as your user can connect to a session socket. The socket is mode 0600, so other users
   cannot.

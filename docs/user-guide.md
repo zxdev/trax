@@ -2,7 +2,8 @@
 
 ## Install
 
-**From the disk image** (easiest): open `Trax-<version>.dmg`, drag **Trax** onto **Applications**.
+**From a disk image** (none is published yet; `scripts/make-dmg.sh` builds one): open `Trax-<version>.dmg`, drag
+**Trax** onto **Applications**.
 Because the app is not yet signed with a Developer ID, macOS may say it "can't be opened". Right-click the app,
 choose **Open**, then **Open** again; or allow it under *System Settings → Privacy & Security*. Or, from a terminal:
 `xattr -dr com.apple.quarantine /Applications/Trax.app`.
@@ -10,7 +11,7 @@ choose **Open**, then **Open** again; or allow it under *System Settings → Pri
 **From source** (needs the Swift toolchain: `xcode-select --install`):
 
 ```sh
-git clone <repo> && cd Trax
+git clone https://github.com/zxdev/trax.git && cd trax
 scripts/install.sh            # builds and installs to /Applications (or ~/Applications)
 ```
 
@@ -19,7 +20,8 @@ and logged in. Trax finds it through your login shell, plus `~/.local/bin`, `/op
 
 To remove it: `scripts/uninstall.sh` stops Trax and its sessions and removes the app; add `--purge` to also remove
 `~/.trax` and preferences, or `--dry-run` to see what it would do. It won't purge while a branch worktree has
-uncommitted work. Secrets in your Keychain, your projects and `~/.claude` are left alone.
+uncommitted work: it stops the sessions, looks again, and only then deletes. Files that git ignores in a worktree are
+deleted with it. Run a purge from Terminal, not from a session inside Trax. Secrets in your Keychain, your projects and `~/.claude` are left alone.
 
 ## The window
 
@@ -188,6 +190,9 @@ Keychain, never in a file; only the names, notes and scopes are kept in `~/.trax
 
 Changes apply to sessions started *after* the change.
 
+If `~/.trax/keystore.json` is damaged, Trax says so and leaves the file alone. Until you repair it or move it away, no
+secrets are given to sessions, and exporting or merging a transcript is refused, because Trax can't tell what to redact.
+
 ## Isolated sessions
 
 For running tests blind to the rest of your work. Press the **shield** on a project, write (or load from a forge)
@@ -195,12 +200,17 @@ the **test instructions**, and start. Trax:
 
 - clones the project to `~/.trax/sandboxes/<id>/work` (instant on APFS, and your original is never written to);
 - starts a fresh Claude there with your instructions appended to its system prompt and a minimal environment;
-- makes that session **unable to read your other sessions**: their transcripts, the live-session list, your global
-  history and Trax's own state are blocked, and Claude's peer-discovery tools are removed.
+- makes that session **unable to read your other sessions**: their transcripts, to-do and task lists, the live-session
+  list, your global history and Trax's own state are blocked, and Claude's peer-discovery tools are removed.
 
 This is enforced by Claude Code's own sandbox and permission settings. It is not a hard security boundary: the
 network is open, and a sandbox created *after* an isolated session started is not hidden from that session's
 file-reading tool. Shell commands inside an isolated session are auto-approved so unattended tests can run.
+
+Variables your shell profile exports don't reach an isolated session either, apart from `PATH`, the language settings and a
+few others it needs to run. If Claude signs in with a key from your profile (`ANTHROPIC_API_KEY`), or needs a proxy setting
+from it, add that as a secret with *Allow in isolated sessions* on. A command in the session can still open the profile
+file itself.
 
 Resume an isolated session from the sidebar and it returns to the same sandbox with its rules re-applied.
 *Discard Sandbox* (right-click) deletes the clone once you're done.
@@ -301,7 +311,8 @@ you're typing in it, otherwise the terminal — and each remembers its own size 
 | macOS preferences, `dev.zxdev.trax` | text sizes, the *Previous Sessions* choice, collapsed sections, what is hidden in the graph |
 | `<project>/.claude/forge.lock.json` | what was loaded into that project from forges |
 
-Trax only reads `~/.claude` (transcripts and the session registry); it never modifies it.
+Trax never changes Claude's transcripts or session registry in `~/.claude`. It writes there only when you ask: when you
+create a teammate (`agents/`) or a skill (`skills/`), or save a file you opened in the editor.
 
 ## Troubleshooting
 

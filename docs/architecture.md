@@ -43,7 +43,9 @@ so `PATH` and aliases match their terminal; `--shell` runs `$SHELL -l -i` instea
 markers, …) are removed, otherwise Claude believes it is a child session and doesn't save its transcript. Secrets
 arrive as `TRAX_SECRET_<NAME>` in the daemon's environment (never its arguments, which `ps` shows) and are handed
 to the child as `<NAME>`; `PATH`, `HOME`, `SHELL`, `USER`, `TERM`, `TMPDIR`, `DYLD_*`, `LD_*` can never be set this
-way. With `--scrub-env` the child gets only a minimal environment.
+way. With `--scrub-env` the child gets only a minimal environment: the login shell ends in the daemon's own
+`--exec-minimal` step, which drops whatever the user's profile exported (all but `PATH`, locale and a few basics) and only
+then names the secrets and runs claude.
 
 **Wire protocol.** Frames in both directions: `[type: 1 byte][length: 4 bytes, big-endian][payload]`.
 
@@ -102,7 +104,7 @@ deprecated `sandbox-exec`):
 | Control | Effect |
 |---|---|
 | `sandbox.filesystem.denyRead` on those paths, `~/.trax`, and the peer sockets; `allowRead` re-allowing only the session's own transcript directory and sandbox | Bash and child processes can't read them |
-| `permissions.deny` `Read(...)` rules for the same | the Read tool can't either |
+| `permissions.deny` `Read(...)` rules for the same (one list feeds both) | the Read tool can't either |
 | Trax state denied *by name* and other sandboxes individually | not a blanket `~/.trax/**` rule, which would also block the session's own working directory |
 | `denyWrite` + `Edit(...)` on the original project (both `/tmp` and `/private/tmp` spellings) | the original is never written |
 | `--disallowedTools ListAgents,SendMessage` | no peer discovery or messaging |
@@ -166,6 +168,10 @@ Values: macOS Keychain, generic passwords, service `com.trax.keystore`, account 
 note, project scope, allow-in-isolated flag) in `~/.trax/keystore.json` (0600), never values. `env(for:isolated:)`
 applies both the project scope and the isolation flag. Transcript export asks the keystore for all values and
 replaces them with `«NAME»` (longest first; values under 4 characters are ignored to avoid mangling text).
+
+**Damaged state files.** `keystore.json`, `forges.json`, `branches.json` and a project's `forge.lock.json` are never
+overwritten if they exist but can't be read: the feature is off, with a message, until the file is repaired or moved. A
+keystore that can't be read also refuses to supply values for redaction, so nothing is exported unredacted.
 
 ## Forge
 

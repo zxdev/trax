@@ -34,8 +34,8 @@ New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](do
 
 | | |
 |---|---|
-| **Disk image** | Download `Trax-<version>.dmg`, drag **Trax** to **Applications**. Unsigned builds need *right-click → Open* the first time. |
-| **From source** | `scripts/install.sh` (needs the Swift toolchain: `xcode-select --install`) |
+| **From source** | `git clone https://github.com/zxdev/trax.git && cd trax && scripts/install.sh` (needs the Swift toolchain: `xcode-select --install`) |
+| **Disk image** | None published yet; `scripts/make-dmg.sh` builds one. Unsigned builds need *right-click → Open* the first time. |
 | **Homebrew** | A cask is prepared (`packaging/homebrew/`) but not yet published; see [releasing](docs/releasing.md#homebrew). |
 
 Requires **macOS 14+** and [Claude Code](https://claude.com/claude-code) (`claude`) installed and logged in.
@@ -78,3 +78,5 @@ docs/                      welcome, executive summary, user guide, architecture,
 Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Trax links
 [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) (MIT); its licence is in
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and ships inside the app.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
