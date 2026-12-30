@@ -187,6 +187,7 @@ struct SessionFilter: Equatable {
     var tabs: Set<TabState> = []
 
     var isActive: Bool { !statuses.isEmpty || !tabs.isEmpty }
+    var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
     mutating func clear() { statuses = []; tabs = [] }
 
     func matches(_ s: ClaudeSession, openIDs: Set<String>) -> Bool {
@@ -196,6 +197,20 @@ struct SessionFilter: Equatable {
         if q.isEmpty { return true }
         let project = URL(fileURLWithPath: s.projectPath).lastPathComponent
         return [s.title, project, s.gitBranch].contains { $0.localizedCaseInsensitiveContains(q) }
+    }
+}
+
+extension SessionFilter {
+    /// The Projects view under the search box: only matching sessions, and only projects that have one.
+    /// The filter menu's status and tab choices belong to Recent, so they don't apply here.
+    func searched(_ sections: [ProjectSection]) -> [ProjectSection] {
+        guard isSearching else { return sections }
+        let search = SessionFilter(query: query)
+        return sections.compactMap { section in
+            var found = section
+            found.sessions = section.sessions.filter { search.matches($0, openIDs: []) }
+            return found.sessions.isEmpty ? nil : found
+        }
     }
 }
 

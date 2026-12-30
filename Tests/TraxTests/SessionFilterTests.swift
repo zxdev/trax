@@ -52,4 +52,17 @@ import Testing
         #expect(age(86_400) == "1d"); #expect(age(6 * 86_400) == "6d")
         #expect(age(7 * 86_400) == "1w"); #expect(age(-100) == "now")
     }
+
+    @Test func searchingKeepsOnlyMatchingSessionsAndTheirProjects() {
+        let sections = [ProjectSection(id: "/a", name: "a", path: "/a", isPinned: false,
+                                       sessions: [session("1", "alpha"), session("2", "beta")]),
+                        ProjectSection(id: "/b", name: "b", path: "/b", isPinned: true, sessions: [])]
+        var f = SessionFilter()
+        #expect(f.searched(sections).map(\.id) == ["/a", "/b"])
+        f.query = "BET"; f.statuses = [.working]      // the status choice is Recent's, not the search's
+        #expect(f.searched(sections).map(\.id) == ["/a"])
+        #expect(f.searched(sections).first?.sessions.map(\.id) == ["2"])
+        f.query = "nothing"
+        #expect(f.searched(sections).isEmpty)
+    }
 }

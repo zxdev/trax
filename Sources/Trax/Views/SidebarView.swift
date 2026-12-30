@@ -12,18 +12,25 @@ struct SidebarView: View {
 
     var body: some View {
         let stats = discovery.teammateStats
-        List(selection: $discovery.selectedID) {
-            if ui.sidebarMode == .recent { recentContent } else { projectsContent(stats) }
-        }
-        .listStyle(.sidebar)
-        .frame(minWidth: 280)
-        .safeAreaInset(edge: .top, spacing: 0) {
+        // Stacked, not a safe-area inset: the list scrolled under the inset when the waiting block appeared.
+        VStack(spacing: 0) {
             SidebarTopBar(ui: ui, sessions: discovery.allSessions, openIDs: Set(terminals.open))
+            waitingBlock
+            Divider()
+            List(selection: $discovery.selectedID) {
+                if ui.sidebarMode == .recent { recentContent } else { projectsContent(stats) }
+            }
+            .listStyle(.sidebar)
         }
+        .frame(minWidth: 280)
     }
 
     @ViewBuilder private func projectsContent(_ stats: [String: TeammateStats]) -> some View {
-            ForEach(discovery.projectSections) { section in
+            let sections = ui.filter.searched(discovery.projectSections)
+            if sections.isEmpty && ui.filter.isSearching {
+                Text("No sessions match.").foregroundStyle(.secondary).font(.callout)
+            }
+            ForEach(sections) { section in
                 // The header is an ordinary first row, not a Section header: macOS adds its own hover-only
                 // chevron to every section header (and `.collapsible(false)` doesn't remove it here).
                 Section {
@@ -48,12 +55,17 @@ struct SidebarView: View {
                     }
                     .sidebarHeaderRow()
 
-                    ForEach(ui.isCollapsed(section.path) ? [] : section.sessions) { session in
+                    // A search opens collapsed projects, or its matches would stay hidden.
+                    ForEach(ui.isCollapsed(section.path) && !ui.filter.isSearching ? [] : section.sessions) { session in
                         sessionRow(session)
                     }
                 }
             }
 
+            if !ui.filter.isSearching { libraryContent(stats) }
+    }
+
+    @ViewBuilder private func libraryContent(_ stats: [String: TeammateStats]) -> some View {
             Section {
                 CollapseToggle(id: "TEAMMATES", title: "TEAMMATES", count: teammateNames(stats).count, ui: ui)
                     .sidebarHeaderRow()
@@ -102,6 +114,35 @@ struct SidebarView: View {
                     }
                 }
             }
+    }
+
+    /// Pinned above the list so it shows however far you've scrolled, and whatever the search says.
+    @ViewBuilder private var waitingBlock: some View {
+        let waiting = discovery.allSessions.filter { $0.status == .needsInput }
+        if !waiting.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("WAITING FOR YOU · \(waiting.count)").font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+                ScrollView {
+                    VStack(spacing: 2) {
+                        ForEach(waiting) { session in
+                            Button { discovery.selectedID = session.id } label: {
+                                SessionRow(session: session, showProject: true)
+                                    .padding(4)
+                                    .background(session.id == discovery.selectedID ? Color.accentColor.opacity(0.22) : .clear,
+                                                in: RoundedRectangle(cornerRadius: 5))
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .frame(maxHeight: 180)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.bar)
+        }
     }
 
     /// Every session in one list, newest first, narrowed by the search box and filters.
@@ -259,7 +300,7 @@ private struct SessionRow: View {
     }
 }
 
-/// Projects | Recent switch, plus the search box and filter menu when Recent is showing.
+/// Projects | Recent switch and the search box, plus the filter menu when Recent is showing.
 private struct SidebarTopBar: View {
     @ObservedObject var ui: UIState
     let sessions: [ClaudeSession]
@@ -273,20 +314,18 @@ private struct SidebarTopBar: View {
             }
             .pickerStyle(.segmented).labelsHidden()
 
-            if ui.sidebarMode == .recent {
-                HStack(spacing: 6) {
-                    filterMenu
-                    HStack(spacing: 4) {
-                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                        TextField("Search sessions", text: $ui.filter.query).textFieldStyle(.plain)
-                        if !ui.filter.query.isEmpty {
-                            Button { ui.filter.query = "" } label: { Image(systemName: "xmark.circle.fill") }
-                                .buttonStyle(.plain).foregroundStyle(.secondary)
-                        }
+            HStack(spacing: 6) {
+                if ui.sidebarMode == .recent { filterMenu }
+                HStack(spacing: 4) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Search sessions", text: $ui.filter.query).textFieldStyle(.plain)
+                    if !ui.filter.query.isEmpty {
+                        Button { ui.filter.query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).foregroundStyle(.secondary)
                     }
-                    .padding(.horizontal, 6).padding(.vertical, 3)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
                 }
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)

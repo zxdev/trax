@@ -43,12 +43,18 @@ Add a project folder with the toolbar's folder-plus button. Projects with sessio
 
 **Projects and Recent.** The switch at the top of the sidebar picks the view. *Projects* is the grouped view
 described here. *Recent* is a single flat list of every session, newest first, each with its project and how long
-ago it was active (`4m`, `10h`, `3d`). In Recent, type in the search box to match a session's title, project or
-branch, and use the filter menu to narrow by **status** (needs input, working, idle, not running) and by **tabs**
+ago it was active (`4m`, `10h`, `3d`). In Recent, use the filter menu to narrow by **status** (needs input, working, idle, not running) and by **tabs**
 (open or closed). Choices within a group are OR'd; the two groups and the search text are AND'd, and the menu shows how
 many sessions each choice would match. The toolbar's *Previous Sessions* window and the 8-per-project cap still decide
 which ended sessions exist to list. Recent shows only sessions: switch back to *Projects* for Teammates, Forges and
 Skills & Tools. Your choice of view is remembered; the search text and filters reset on relaunch.
+
+**Searching.** Type in the box under the switch to keep only the sessions whose title, project or branch contains the
+words, in either view. It doesn't search what was said in them. In *Projects*, matching projects open even if collapsed,
+and Teammates, Forges and Skills & Tools are hidden until you clear the box.
+
+**Waiting for you.** While any session needs your input, it is listed above everything else in the sidebar; click it to
+go to it. This includes sessions running outside Trax (marked `EXTERNAL`), which the Dock badge doesn't count.
 
 **Collapsing sections.** Every section title (each project, Teammates, Forges, Skills & Tools) starts with a
 chevron: **›** when collapsed, rotating to **⌄** when open. Click the chevron or the title to toggle. A collapsed
