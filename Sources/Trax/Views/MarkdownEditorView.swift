@@ -55,13 +55,28 @@ final class EditorDoc: ObservableObject, @MainActor Identifiable {
     }
 }
 
+/// What the editor pane shows of a Markdown file.
+enum EditorMode: String, CaseIterable {
+    case edit = "Edit", split = "Split", preview = "Preview"
+
+    var icon: String {
+        switch self { case .edit: "pencil"; case .split: "rectangle.split.2x1"; case .preview: "eye" }
+    }
+}
+
 @MainActor
 final class EditorTabs: ObservableObject {
     @Published var docs: [EditorDoc] = []
     @Published var activeID: URL?
-    @Published var showPreview = true
+    @Published var mode: EditorMode { didSet { defaults.set(mode.rawValue, forKey: "trax.editorMode") } }
+    private let defaults: UserDefaults
     /// Brings the editor pane into view; set by the window that owns it.
     var reveal: (() -> Void)?
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        mode = defaults.string(forKey: "trax.editorMode").flatMap(EditorMode.init) ?? .edit
+    }
 
     var active: EditorDoc? { docs.first { $0.id == activeID } }
 
@@ -125,7 +140,7 @@ struct MarkdownEditorView: View {
             tabBar
             Divider()
             if let doc = tabs.active {
-                DocEditor(doc: doc, showPreview: tabs.showPreview, fontSize: fontSize)
+                DocEditor(doc: doc, mode: MarkdownHTML.canPreview(doc.url) ? tabs.mode : .edit, fontSize: fontSize, openFile: tabs.open)
                     .id(doc.id)
             } else {
                 ContentUnavailableView(
@@ -152,7 +167,8 @@ struct MarkdownEditorView: View {
             }
             HStack {
                 Button("Open…") { tabs.openPanel() }
-                Toggle("Preview", isOn: $tabs.showPreview).toggleStyle(.button)
+                ViewThatFits(in: .horizontal) { modePicker(icons: false); modePicker(icons: true) }
+                    .disabled(tabs.active.map { !MarkdownHTML.canPreview($0.url) } ?? true)
                 Button("Graph") { showGraph() }
                     .help("Map the related concepts in this document's folder (⌃⌘G)")
                 Spacer()
@@ -162,6 +178,16 @@ struct MarkdownEditorView: View {
             .padding(.horizontal, 6).padding(.bottom, 6)
         }
         .background(.bar)
+    }
+
+    private func modePicker(icons: Bool) -> some View {
+        Picker("View", selection: $tabs.mode) {
+            ForEach(EditorMode.allCases, id: \.self) { mode in
+                if icons { Image(systemName: mode.icon).accessibilityLabel(mode.rawValue) } else { Text(mode.rawValue) }
+            }
+        }
+        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        .help("Show the Markdown, the formatted page, or both side by side")
     }
 }
 
@@ -190,36 +216,33 @@ private struct TabButton: View {
 
 private struct DocEditor: View {
     @ObservedObject var doc: EditorDoc
-    let showPreview: Bool
+    let mode: EditorMode
     let fontSize: Double
+    let openFile: (URL) -> Void
 
     var body: some View {
-        HSplitView {
-            TextEditor(text: Binding(
-                get: { doc.text },
-                set: { if $0 != doc.text { doc.text = $0; doc.isDirty = true } }))
-                .onAppear { doc.reload() }
-                .font(.system(size: fontSize, design: .monospaced))
-                .padding(6)
-
-            if showPreview {
-                ScrollView {
-                    Group {
-                        if let attributed = try? AttributedString(
-                            markdown: doc.text,
-                            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
-                            Text(attributed)
-                        } else {
-                            Text(doc.text)
-                        }
-                    }
-                    .font(.system(size: fontSize))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-                }
-                .frame(minWidth: 200)
-                .background(Color(nsColor: .textBackgroundColor))
+        Group {
+            switch mode {
+            case .edit: source
+            case .preview: preview
+            case .split: HSplitView {
+                source.frame(minWidth: 160, maxWidth: .infinity, maxHeight: .infinity)
+                preview.frame(minWidth: 160, maxWidth: .infinity, maxHeight: .infinity)
+            }
             }
         }
+        .onAppear { doc.reload() }
+    }
+
+    private var source: some View {
+        TextEditor(text: Binding(
+            get: { doc.text },
+            set: { if $0 != doc.text { doc.text = $0; doc.isDirty = true } }))
+            .font(.system(size: fontSize, design: .monospaced))
+            .padding(6)
+    }
+
+    private var preview: some View {
+        MarkdownPreview(text: doc.text, file: doc.url, fontSize: fontSize, openFile: openFile)
     }
 }

@@ -193,8 +193,8 @@ Sources/
     Services/                      SessionDiscoveryService, TranscriptIndex, TranscriptExporter, Isolation,
                                    ForgeService, KeystoreService, ConfigStoreService, FontSettings,
                                    BranchService, BranchMerge, ClaudeRunner, Worktrees, UnixSocket, RunningSessions, TextFile, Frontmatter,
-                                   MarkdownText, ConceptIndex, ClaudeNotes, GraphLayout, GraphModel
-    Views/                         MainWorkspaceView, SidebarView, TerminalPaneView, TerminalTabs, MarkdownEditorView,
+                                   MarkdownHTML, MarkdownText, ConceptIndex, ClaudeNotes, GraphLayout, GraphModel
+    Views/                         MainWorkspaceView, SidebarView, TerminalPaneView, TerminalTabs, MarkdownEditorView, MarkdownPreview,
                                    ForgeViews, KeystoreSheet, IsolatedSessionSheet, OrganizerSheetView, BranchViews, GraphWindow
 Tests/TraxTests/                 Swift Testing suites
 Resources/                         app icon, Info.plist template
@@ -211,6 +211,10 @@ docs/                              welcome, executive summary, user guide, archi
 - **Single executable target for the app, tested with `@testable import`.** Avoids making the whole service layer
   `public` just to test it.
 - **Swift Testing, not XCTest.** XCTest isn't present without Xcode; `scripts/test.sh` supplies the framework path.
+- **The Markdown preview is a locked-down web view.** Foundation parses the text and `MarkdownHTML` writes the tags, so
+  there is no extra dependency. Documents can come from anyone's repository, so raw HTML is rebuilt from a short list of
+  tags and attributes, web images are dropped, the view blocks every network request, and a link never opens a local file
+  in another app. (A Content-Security-Policy doesn't help: WebKit ignores it for HTML that an app inserts.)
 - **Build fallback.** SwiftPM's default build system fails on some Command-Line-Tools-only machines ("Could not
   initialize build system"); `scripts/lib.sh` retries with `--build-system native`.
 - **Disk image via `diskutil image create`**, the replacement for the deprecated `hdiutil create -srcfolder`

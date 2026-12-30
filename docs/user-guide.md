@@ -222,13 +222,18 @@ replaced by `«NAME»`. Files are written with owner-only permissions and reveal
 ## The editor
 
 Open files from the sidebar (a project's document icon, a skill, an agent, a forge item) or with **Open…**.
-Each file is a tab; an orange dot marks unsaved changes. **⌘S** saves. **Preview** toggles a rendered view.
+Each file is a tab; an orange dot marks unsaved changes. **⌘S** saves.
 Closing a tab with changes asks Save / Discard / Cancel. A file that doesn't exist yet (a new `CLAUDE.md`) opens
 empty and is created when you save.
 
+For Markdown files, **Edit / Split / Preview** chooses between the text, the text beside the formatted page, and the
+formatted page alone. Trax remembers your choice. The preview shows tables, task lists, code blocks, simple HTML, front
+matter and images stored on your Mac. Links to other files open in a tab, and web links open in your browser. Images from
+the web aren't loaded, scripts never run, and code isn't coloured.
+
 ### Graph: finding related concepts
 
-Press **Graph** beside *Preview* (or **⌃⌘G**) to map the Markdown in the open document's folder and everything below
+Press **Graph** in the editor's toolbar (or **⌃⌘G**) to map the Markdown in the open document's folder and everything below
 it. It opens in a window of its own; use the folder menu there to widen it by a level or choose another folder.
 
 - **Concepts** shows words and phrases. A line means the two turn up in the same paragraph, heading or list item more

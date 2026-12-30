@@ -10,9 +10,9 @@ that can't see your other work.
 
 ![The Trax window: sessions grouped by project on the left, a terminal tab in the middle, and the editor on the right](docs/images/window.png)
 
-*Trax 0.2.0 with example projects.*
+*Trax with example projects.*
 
-> **Status: 0.2.0, early.** It works and has been exercised end to end on macOS 26 / Apple silicon, but it is young.
+> **Status: 0.3.0, early.** It works and has been exercised end to end on macOS 26 / Apple silicon, but it is young.
 > Read the [executive summary](docs/executive-summary.md) for exactly what is and isn't established.
 
 New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](docs/user-guide.md).
@@ -34,7 +34,7 @@ New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](do
   exportable, secret-redacted transcripts.
 - **Graph**: a map of related concepts across your Claude sessions and memories, or a folder of Markdown, in its own
   window. *Find Related* on a session shows the others about the same things.
-- **Editor** with tabs and preview; **text size** controls (⌘+ / ⌘− / ⌘0).
+- **Editor** with tabs and a formatted Markdown preview, alone or side by side; **text size** controls (⌘+ / ⌘− / ⌘0).
 
 ## Privacy and safety
 

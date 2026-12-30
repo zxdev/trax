@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import WebKit
 
 /// Text sizes for the terminal and the editor, remembered across launches.
 @MainActor
@@ -24,9 +25,10 @@ final class FontSettings: ObservableObject {
 
     enum Target { case terminal, editor }
 
-    /// The pane that has the keyboard: a text view means the editor, anything else (the terminal) means the terminal.
+    /// The pane that has the keyboard: a text view or the preview means the editor, anything else (the terminal) means the terminal.
     static func focusedTarget() -> Target {
-        NSApp.keyWindow?.firstResponder is NSTextView ? .editor : .terminal
+        let focus = NSApp.keyWindow?.firstResponder
+        return focus is NSTextView || focus is WKWebView ? .editor : .terminal
     }
 
     func bump(_ target: Target? = nil, by step: Double) {

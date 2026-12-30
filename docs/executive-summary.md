@@ -6,7 +6,7 @@ reaching for: reusable agents and skills, secret management, an editor and a way
 
 | | |
 |---|---|
-| **Version** | 0.2.0 (early; see *Maturity*) |
+| **Version** | 0.3.0 (early; see *Maturity*) |
 | **Platform** | macOS 14 or later, Apple silicon (built and tested on arm64) |
 | **Licence** | Apache-2.0 |
 | **Size** | ~7,000 lines of Swift, one dependency ([SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), MIT) |
@@ -33,7 +33,7 @@ skills, prompts, API keys) gets copied between projects by hand. Trax addresses 
    appearing in process arguments or files.
 7. **Isolated sessions.** Fresh sessions on a copy-on-write clone of the project that cannot read other sessions'
    transcripts, the live-session list or history, with exportable, secret-redacted transcripts.
-8. **Editor.** Tabbed Markdown/text editor with preview, for `CLAUDE.md`, skills and agents.
+8. **Editor.** Tabbed Markdown/text editor with a formatted preview, for `CLAUDE.md`, skills and agents.
 
 ## Maturity: what is and isn't established
 
