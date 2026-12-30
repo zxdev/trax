@@ -62,6 +62,11 @@ import Testing
         for p in ["/.claude/projects", "/.claude/sessions", "/.claude/history.jsonl", "/.claude/file-history", "/.claude/session-env", "/.trax"] {
             #expect(fs["denyRead"]?.contains(e.homePath + p) == true, "denyRead should cover \(p)")
         }
+        // Whatever of Claude's a command can't read, the Read tool can't either.
+        for path in try #require(fs["denyRead"]) where path.hasPrefix(e.homePath + "/.claude/") {
+            let rel = path.dropFirst(e.homePath.count + 1)
+            #expect(deny.contains("Read(~/\(rel)/**)") || deny.contains("Read(~/\(rel))"), "the Read tool can still open \(rel)")
+        }
         #expect(fs["denyRead"]?.contains("/private/tmp/cc-socks") == true)              // peer-messaging sockets
         let own = Isolation.transcriptDir(forWorkDir: sb.work, home: e.homePath)
         #expect(fs["allowRead"] == [own, sb.dir])                                       // only its own transcript + sandbox

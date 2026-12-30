@@ -65,13 +65,13 @@ enum Isolation {
     /// The `--settings` JSON for one sandbox.
     static func settings(for sb: Sandbox, home: String) -> Data {
         let own = transcriptDir(forWorkDir: sb.work, home: home)
-        let denyRead = [
-            "/.claude/projects", "/.claude/sessions", "/.claude/history.jsonl", "/.claude/file-history",
-            "/.claude/session-env", "/.claude/shell-snapshots", "/.claude/todos", "/.claude/tasks", "/.trax",
-        ].map { home + $0 } + ["/private/tmp/cc-socks", "/tmp/cc-socks"]
+        // One list for both rules below: commands (sandbox) and the Read tool (permissions).
+        let claudeDirs = ["projects", "sessions", "file-history", "session-env", "shell-snapshots", "todos", "tasks"]
+        let denyRead = claudeDirs.map { "\(home)/.claude/\($0)" }
+            + ["\(home)/.claude/history.jsonl", "\(home)/.trax", "/private/tmp/cc-socks", "/tmp/cc-socks"]
         let src = spellings(sb.source)
         let permissionDeny =
-            ["projects", "sessions", "file-history", "session-env", "shell-snapshots"].map { "Read(~/.claude/\($0)/**)" }
+            claudeDirs.map { "Read(~/.claude/\($0)/**)" }
             + ["Read(~/.claude/history.jsonl)"]
             + traxsStateDenials(excluding: sb.id, home: home)
             + src.map { "Edit(/\($0)/**)" }       // "//abs" is Claude's absolute-path syntax; Edit rules cover Write too
