@@ -201,7 +201,7 @@ the **test instructions**, and start. Trax:
 - clones the project to `~/.trax/sandboxes/<id>/work` (instant on APFS, and your original is never written to);
 - starts a fresh Claude there with your instructions appended to its system prompt and a minimal environment;
 - makes that session **unable to read your other sessions**: their transcripts, plans, saved pastes, debug logs, to-do and task lists, the live-session
-  list, your global history and Trax's own state are blocked, and Claude's peer-discovery tools are removed.
+  list, your global history, Claude's settings file (`~/.claude.json`) with its backups, and Trax's own state are blocked, and Claude's peer-discovery tools are removed.
 
 This is enforced by Claude Code's own sandbox and permission settings. It is not a hard security boundary: the
 network is open, other files on your Mac can be read, and a sandbox created *after* an isolated session started is not hidden from that session's

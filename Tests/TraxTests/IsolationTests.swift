@@ -60,11 +60,11 @@ import Testing
         #expect(sandbox["allowUnsandboxedCommands"] as? Bool == false)
 
         for p in ["/.claude/projects", "/.claude/sessions", "/.claude/history.jsonl", "/.claude/file-history", "/.claude/session-env", "/.trax",
-                  "/.claude/plans", "/.claude/paste-cache", "/.claude/debug"] {
+                  "/.claude/plans", "/.claude/paste-cache", "/.claude/debug", "/.claude/backups", "/.claude.json", "/.claude.json.backup"] {
             #expect(fs["denyRead"]?.contains(e.homePath + p) == true, "denyRead should cover \(p)")
         }
         // Whatever of Claude's a command can't read, the Read tool can't either.
-        for path in try #require(fs["denyRead"]) where path.hasPrefix(e.homePath + "/.claude/") {
+        for path in try #require(fs["denyRead"]) where path.hasPrefix(e.homePath + "/.claude") {
             let rel = path.dropFirst(e.homePath.count + 1)
             #expect(deny.contains("Read(~/\(rel)/**)") || deny.contains("Read(~/\(rel))"), "the Read tool can still open \(rel)")
         }

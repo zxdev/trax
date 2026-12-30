@@ -96,7 +96,8 @@ the view; the daemon is untouched.
 
 What a normal session can see of its siblings (measured, against a real transcript): their transcripts under
 `~/.claude/projects`, their plans, saved pastes and debug logs, the live-session registry `~/.claude/sessions` (which also lists each session's messaging
-socket), global `history.jsonl`, and the peer tools `ListAgents`/`SendMessage`.
+socket), global `history.jsonl`, Claude's settings file `~/.claude.json` and its backups (every project's path, and MCP
+server settings that can hold keys), and the peer tools `ListAgents`/`SendMessage`.
 
 What Trax does (all through Claude Code's own supported settings, passed as `--settings`; it does **not** use the
 deprecated `sandbox-exec`):

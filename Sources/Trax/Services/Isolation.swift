@@ -65,15 +65,18 @@ enum Isolation {
     /// The `--settings` JSON for one sandbox.
     static func settings(for sb: Sandbox, home: String) -> Data {
         let own = transcriptDir(forWorkDir: sb.work, home: home)
-        // One list for both rules below: commands (sandbox) and the Read tool (permissions).
+        // These two lists feed both rules below: commands (sandbox) and the Read tool (permissions).
         let claudeDirs = ["projects", "sessions", "file-history", "session-env", "shell-snapshots", "todos", "tasks",
-                          "plans", "paste-cache", "debug"]
+                          "plans", "paste-cache", "debug", "backups"]
+        // .claude.json lists every project and the MCP servers, whose settings can hold keys; backups/ has old copies of it.
+        let claudeFiles = [".claude/history.jsonl", ".claude.json", ".claude.json.backup"]
         let denyRead = claudeDirs.map { "\(home)/.claude/\($0)" }
-            + ["\(home)/.claude/history.jsonl", "\(home)/.trax", "/private/tmp/cc-socks", "/tmp/cc-socks"]
+            + claudeFiles.map { "\(home)/\($0)" }
+            + ["\(home)/.trax", "/private/tmp/cc-socks", "/tmp/cc-socks"]
         let src = spellings(sb.source)
         let permissionDeny =
             claudeDirs.map { "Read(~/.claude/\($0)/**)" }
-            + ["Read(~/.claude/history.jsonl)"]
+            + claudeFiles.map { "Read(~/\($0))" }
             + traxsStateDenials(excluding: sb.id, home: home)
             + src.map { "Edit(/\($0)/**)" }       // "//abs" is Claude's absolute-path syntax; Edit rules cover Write too
         let obj: [String: Any] = [
