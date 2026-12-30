@@ -35,7 +35,7 @@ New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](do
 | | |
 |---|---|
 | **From source** | `git clone https://github.com/zxdev/trax.git && cd trax && scripts/install.sh` (needs the Swift toolchain: `xcode-select --install`) |
-| **Disk image** | None published yet; `scripts/make-dmg.sh` builds one. Unsigned builds need *right-click → Open* the first time. |
+| **Disk image** | Download it from the [latest release](https://github.com/zxdev/trax/releases/latest) (Apple silicon only) and drag **Trax** to **Applications**. It isn't signed with a Developer ID, so *right-click → Open* the first time. |
 | **Homebrew** | A cask is prepared (`packaging/homebrew/`) but not yet published; see [releasing](docs/releasing.md#homebrew). |
 
 Requires **macOS 14+** and [Claude Code](https://claude.com/claude-code) (`claude`) installed and logged in.

@@ -2,8 +2,8 @@
 
 ## Install
 
-**From a disk image** (none is published yet; `scripts/make-dmg.sh` builds one): open `Trax-<version>.dmg`, drag
-**Trax** onto **Applications**.
+**From the disk image** (easiest; Apple silicon only): download `Trax-<version>.dmg` from the
+[latest release](https://github.com/zxdev/trax/releases/latest), open it, and drag **Trax** onto **Applications**.
 Because the app is not yet signed with a Developer ID, macOS may say it "can't be opened". Right-click the app,
 choose **Open**, then **Open** again; or allow it under *System Settings → Privacy & Security*. Or, from a terminal:
 `xattr -dr com.apple.quarantine /Applications/Trax.app`.
