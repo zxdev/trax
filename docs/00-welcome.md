@@ -20,6 +20,8 @@ Trax is a small macOS app that stands in the middle of the field and counts head
 - **Sessions that outlive the window.** Each session runs inside its own little background daemon. Close
   Trax, make coffee, come back: they're all still there, mid-thought.
 - **Shells too.** A plain shell is one keystroke away (⌘T), as a tab next to your Claudes.
+- **A tap on the shoulder.** When a session is waiting for you, the Dock icon counts it and a notification says
+  so. The menu bar lists what's running, window or no window.
 - **Teammates, tallied.** See which specialised agents are active, finished or idle, and what they cost in
   tokens.
 - **A shelf of reusable things.** Point Trax at a git repository of agents, skills, instructions and prompts

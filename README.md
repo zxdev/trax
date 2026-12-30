@@ -21,6 +21,8 @@ New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](do
 
 - **Session overview** by project: Trax's own sessions, ones running in other terminals, and resumable history,
   with live status and token counts.
+- **Alerts**: when a session needs your input, a Dock badge and a notification say so; a menu bar list reaches any
+  running session, even with the window closed.
 - **Durable sessions**: each runs in a background daemon behind a user-only (0600) Unix socket, so it survives
   closing the app. **Tabs** keep open terminals connected, with 4,000 lines of scrollback.
 - **Resume and take over** with one click (take over asks first).
