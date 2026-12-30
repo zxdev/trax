@@ -1,0 +1,9 @@
+Trax
+Copyright 2026 zxdev
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software developed by third parties. Their licenses are
+reproduced in THIRD_PARTY_LICENSES.md:
+
+  SwiftTerm (https://github.com/migueldeicaza/SwiftTerm), used for terminal emulation.

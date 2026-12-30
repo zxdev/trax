@@ -1,0 +1,19 @@
+cask "trax" do
+  version "@VERSION@"
+  sha256 "@SHA256@"
+
+  url "https://github.com/@REPO@/releases/download/v#{version}/Trax-#{version}.dmg"
+  name "Trax"
+  desc "Workspace for managing Claude Code sessions"
+  homepage "https://github.com/@REPO@"
+
+  depends_on macos: ">= :sonoma"
+
+  app "Trax.app"
+
+  # Opt-in: only removed with `brew uninstall --zap --cask trax`.
+  zap trash: [
+    "~/.trax",
+    "~/Library/Preferences/dev.zxdev.trax.plist",
+  ]
+end
