@@ -95,7 +95,7 @@ the view; the daemon is untouched.
 **Goal:** a session that is *blind to other Claude sessions*, started fresh. **Non-goal:** a security boundary.
 
 What a normal session can see of its siblings (measured, against a real transcript): their transcripts under
-`~/.claude/projects`, the live-session registry `~/.claude/sessions` (which also lists each session's messaging
+`~/.claude/projects`, their plans, saved pastes and debug logs, the live-session registry `~/.claude/sessions` (which also lists each session's messaging
 socket), global `history.jsonl`, and the peer tools `ListAgents`/`SendMessage`.
 
 What Trax does (all through Claude Code's own supported settings, passed as `--settings`; it does **not** use the
@@ -108,11 +108,12 @@ deprecated `sandbox-exec`):
 | Trax state denied *by name* and other sandboxes individually | not a blanket `~/.trax/**` rule, which would also block the session's own working directory |
 | `denyWrite` + `Edit(...)` on the original project (both `/tmp` and `/private/tmp` spellings) | the original is never written |
 | `--disallowedTools ListAgents,SendMessage` | no peer discovery or messaging |
+| `plansDirectory` inside the clone | plan mode still works; a Read deny on `~/.claude/plans` also stops writes there |
 | clone with `cp -c` (APFS copy-on-write) into `~/.trax/sandboxes/<id>/work` | fresh working copy |
 | `--scrub-env`, secrets only if flagged *allow in isolated* | minimal environment |
 
 **Limits, stated plainly.** The sandbox governs commands Claude runs and its file tools, not the Claude process
-itself. The network is open. A sandbox created *after* another isolated session started is not hidden from that
+itself. The network is open, and files outside the denied paths can be read. A sandbox created *after* another isolated session started is not hidden from that
 session's Read tool (its Bash is still blocked). The settings are rewritten on every launch, so resuming can't keep
 older, weaker rules.
 

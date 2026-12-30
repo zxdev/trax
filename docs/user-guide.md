@@ -200,12 +200,12 @@ the **test instructions**, and start. Trax:
 
 - clones the project to `~/.trax/sandboxes/<id>/work` (instant on APFS, and your original is never written to);
 - starts a fresh Claude there with your instructions appended to its system prompt and a minimal environment;
-- makes that session **unable to read your other sessions**: their transcripts, to-do and task lists, the live-session
+- makes that session **unable to read your other sessions**: their transcripts, plans, saved pastes, debug logs, to-do and task lists, the live-session
   list, your global history and Trax's own state are blocked, and Claude's peer-discovery tools are removed.
 
 This is enforced by Claude Code's own sandbox and permission settings. It is not a hard security boundary: the
-network is open, and a sandbox created *after* an isolated session started is not hidden from that session's
-file-reading tool. Shell commands inside an isolated session are auto-approved so unattended tests can run.
+network is open, other files on your Mac can be read, and a sandbox created *after* an isolated session started is not hidden from that session's
+file-reading tool. Plans made in the session are saved in the clone, under `.claude/plans`. Shell commands inside an isolated session are auto-approved so unattended tests can run.
 
 Variables your shell profile exports don't reach an isolated session either, apart from `PATH`, the language settings and a
 few others it needs to run. If Claude signs in with a key from your profile (`ANTHROPIC_API_KEY`), or needs a proxy setting

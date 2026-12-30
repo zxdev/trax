@@ -6,13 +6,13 @@
 your machine by project, starts new ones (and plain shells) as tabs, keeps them running when you close the window,
 and resumes or takes over sessions started elsewhere. It also carries the things you keep reaching for around them:
 a shelf of reusable agents and skills, a Keychain-backed secret store, a tabbed editor, and *isolated* sessions
-that can't see your other work.
+that can't read your other Claude sessions.
 
 ![The Trax window: sessions grouped by project on the left, a terminal tab in the middle, and the editor on the right](docs/images/window.png)
 
 *Trax with example projects.*
 
-> **Status: 0.3.0, early.** It works and has been exercised end to end on macOS 26 / Apple silicon, but it is young.
+> **Status: 0.3.1, early.** It works and has been exercised end to end on macOS 26 / Apple silicon, but it is young.
 > Read the [executive summary](docs/executive-summary.md) for exactly what is and isn't established.
 
 New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](docs/user-guide.md).
@@ -46,7 +46,8 @@ New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](do
 
 **Known limits**
 
-- *Isolated* sessions are not a security boundary: they can't see your other sessions, but they can use the network.
+- *Isolated* sessions are not a security boundary: they can't read your other sessions, but they can read other files on your
+  Mac and use the network.
 - Builds aren't signed with a Developer ID, and there has been no outside security review.
 
 ## Install

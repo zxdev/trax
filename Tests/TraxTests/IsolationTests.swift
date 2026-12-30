@@ -59,7 +59,8 @@ import Testing
         #expect(sandbox["enabled"] as? Bool == true)
         #expect(sandbox["allowUnsandboxedCommands"] as? Bool == false)
 
-        for p in ["/.claude/projects", "/.claude/sessions", "/.claude/history.jsonl", "/.claude/file-history", "/.claude/session-env", "/.trax"] {
+        for p in ["/.claude/projects", "/.claude/sessions", "/.claude/history.jsonl", "/.claude/file-history", "/.claude/session-env", "/.trax",
+                  "/.claude/plans", "/.claude/paste-cache", "/.claude/debug"] {
             #expect(fs["denyRead"]?.contains(e.homePath + p) == true, "denyRead should cover \(p)")
         }
         // Whatever of Claude's a command can't read, the Read tool can't either.
@@ -74,6 +75,16 @@ import Testing
         #expect(fs["denyWrite"]?.contains(sb.source) == true)                           // the original is never writable
         #expect(deny.contains { $0.hasPrefix("Edit(/") && $0.contains(sb.source) })
         #expect(!deny.contains { $0.hasPrefix("Write(") })                              // Write() isn't a valid rule; Edit() covers it
+    }
+
+    /// A Read deny also stops writes, so with ~/.claude/plans blocked plan mode needs somewhere else to put its plan.
+    @Test func plansAreKeptInTheClone() throws {
+        let e = Env()
+        let sb = try Isolation.prepare(project: e.project, instructions: "i", home: e.home)
+        let (obj, _, deny) = try settings(sb)
+        let plans = try #require(obj["plansDirectory"] as? String)
+        #expect(plans.hasPrefix("./") && !plans.contains(".."))           // Claude ignores a folder outside the project
+        #expect(!deny.contains { $0.hasPrefix("Read(./") })
     }
 
     @Test func doesNotDenyItsOwnWorkingDirectory() throws {

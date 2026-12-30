@@ -66,7 +66,8 @@ enum Isolation {
     static func settings(for sb: Sandbox, home: String) -> Data {
         let own = transcriptDir(forWorkDir: sb.work, home: home)
         // One list for both rules below: commands (sandbox) and the Read tool (permissions).
-        let claudeDirs = ["projects", "sessions", "file-history", "session-env", "shell-snapshots", "todos", "tasks"]
+        let claudeDirs = ["projects", "sessions", "file-history", "session-env", "shell-snapshots", "todos", "tasks",
+                          "plans", "paste-cache", "debug"]
         let denyRead = claudeDirs.map { "\(home)/.claude/\($0)" }
             + ["\(home)/.claude/history.jsonl", "\(home)/.trax", "/private/tmp/cc-socks", "/tmp/cc-socks"]
         let src = spellings(sb.source)
@@ -87,6 +88,7 @@ enum Isolation {
                 ],
             ] as [String: Any],
             "permissions": ["deny": permissionDeny],
+            "plansDirectory": "./.claude/plans",                      // in the clone: a Read deny on ~/.claude/plans also stops writes
         ]
         return (try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys])) ?? Data()
     }
