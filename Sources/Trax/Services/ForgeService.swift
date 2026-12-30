@@ -2,7 +2,7 @@ import Foundation
 import Combine
 
 enum ForgeError: LocalizedError {
-    case badName(String), badSource(String), duplicate(String), git(String), notADirectory(String), exists(String)
+    case badName(String), badSource(String), duplicate(String), git(String), notADirectory(String), exists(String), store(String)
     var errorDescription: String? {
         switch self {
         case .badName(let n): "Refusing unsafe name “\(n)”."
@@ -11,6 +11,7 @@ enum ForgeError: LocalizedError {
         case .git(let m): "git: \(m)"
         case .notADirectory(let p): "\(p) is not a folder."
         case .exists(let p): "\(p) already exists and wasn't loaded from a forge."
+        case .store(let m): m
         }
     }
 }
@@ -28,6 +29,8 @@ final class ForgeService: ObservableObject {
     @Published var items: [ForgeItem] = []
     @Published var busy: String?
     @Published var notice: String?
+    /// Set if forges.json exists but can't be read. Nothing is saved then, so the file isn't overwritten.
+    @Published private(set) var loadError: String?
 
     let root: URL                       // ~/.trax/forges (clones live here)
     private let registry: URL           // ~/.trax/forges.json
@@ -36,8 +39,10 @@ final class ForgeService: ObservableObject {
     init(home: URL = FileManager.default.homeDirectoryForCurrentUser) {
         root = home.appendingPathComponent(".trax/forges", isDirectory: true)
         registry = home.appendingPathComponent(".trax/forges.json")
-        if let data = try? Data(contentsOf: registry),
-           let list = try? JSONDecoder().decode([Forge].self, from: data) { forges = list }
+        if fm.fileExists(atPath: registry.path) {
+            do { forges = try JSONDecoder().decode([Forge].self, from: Data(contentsOf: registry)) }
+            catch { loadError = "~/.trax/forges.json can't be read, so forges are off until it's repaired or moved away." }
+        }
         rescan()
     }
 
@@ -51,9 +56,10 @@ final class ForgeService: ObservableObject {
 
     // MARK: registry
 
-    private func persist() {
-        try? fm.createDirectory(at: registry.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(forges) { try? data.write(to: registry, options: .atomic) }
+    private func persist() throws {
+        if let loadError { throw ForgeError.store(loadError) }
+        try fm.createDirectory(at: registry.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(forges).write(to: registry, options: .atomic)
     }
 
     func rescan() {
@@ -123,6 +129,7 @@ final class ForgeService: ObservableObject {
     // MARK: add / pull / remove
 
     func add(source raw: String) async throws {
+        if let loadError { throw ForgeError.store(loadError) }       // before cloning anything
         let source = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !source.isEmpty, !source.hasPrefix("-") else { throw ForgeError.badSource(raw) }
         busy = "Adding forge…"; defer { busy = nil }
@@ -147,7 +154,8 @@ final class ForgeService: ObservableObject {
             guard !forges.contains(where: { $0.name == name }) else { throw ForgeError.duplicate(name) }
             forge = Forge(name: name, source: nil, path: path)
         }
-        forges.append(forge); persist(); rescan()
+        forges.append(forge); rescan()
+        try persist()
     }
 
     func pull(_ forge: Forge) async {
@@ -163,7 +171,8 @@ final class ForgeService: ObservableObject {
         if forge.source != nil, URL(fileURLWithPath: forge.path).deletingLastPathComponent().standardizedFileURL == root.standardizedFileURL {
             try? fm.removeItem(atPath: forge.path)
         }
-        persist(); rescan()
+        rescan()
+        do { try persist() } catch { notice = error.localizedDescription }
     }
 
     nonisolated static func slug(from source: String) -> String {
@@ -178,10 +187,14 @@ final class ForgeService: ObservableObject {
         URL(fileURLWithPath: project).appendingPathComponent(".claude/forge.lock.json")
     }
 
-    func loaded(in project: String) -> [ForgeLockEntry] {
-        guard let data = try? Data(contentsOf: lockURL(project)) else { return [] }
+    func loaded(in project: String) -> [ForgeLockEntry] { (try? readLock(project)) ?? [] }
+
+    /// Throws if the lock file is there but can't be read, so that it's never replaced by a shorter one.
+    private func readLock(_ project: String) throws -> [ForgeLockEntry] {
+        guard fm.fileExists(atPath: lockURL(project).path) else { return [] }
         let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
-        return (try? dec.decode([ForgeLockEntry].self, from: data)) ?? []
+        do { return try dec.decode([ForgeLockEntry].self, from: Data(contentsOf: lockURL(project))) }
+        catch { throw ForgeError.store("\(lockURL(project).path) can't be read. Repair it or move it away, then try again.") }
     }
 
     private func saveLock(_ entries: [ForgeLockEntry], project: String) throws {
@@ -196,7 +209,7 @@ final class ForgeService: ObservableObject {
         guard let forge = forges.first(where: { $0.name == item.forge }) else { throw ForgeError.badSource(item.forge) }
         let proj = URL(fileURLWithPath: project)
         let claude = proj.appendingPathComponent(".claude", isDirectory: true)
-        var lock = loaded(in: project)
+        var lock = try readLock(project)
         let already = lock.contains { $0.forge == item.forge && $0.kind == item.kind && $0.name == item.name }
 
         switch item.kind {
@@ -223,6 +236,7 @@ final class ForgeService: ObservableObject {
 
     func uninstall(_ entry: ForgeLockEntry, from project: String) throws {
         guard Self.isSafeName(entry.name) else { throw ForgeError.badName(entry.name) }
+        let lock = try readLock(project)                                         // before removing anything
         let proj = URL(fileURLWithPath: project), claude = proj.appendingPathComponent(".claude")
         switch entry.kind {
         case .agent: try? fm.removeItem(at: claude.appendingPathComponent("agents/\(entry.name).md"))
@@ -232,7 +246,7 @@ final class ForgeService: ObservableObject {
             try removeImport("@.claude/forge/\(entry.name).md", in: proj.appendingPathComponent("CLAUDE.md"))
         case .prompt: break
         }
-        try saveLock(loaded(in: project).filter { $0 != entry }, project: project)
+        try saveLock(lock.filter { $0 != entry }, project: project)
     }
 
     // MARK: file helpers

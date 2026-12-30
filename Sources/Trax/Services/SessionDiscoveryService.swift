@@ -272,7 +272,7 @@ final class SessionDiscoveryService: ObservableObject {
 
     /// Supplies the secrets (name -> value) to inject for a project; set by the view that owns the keystore.
     var secretEnv: ((String, Bool) -> [String: String])?        // (project, isolated)
-    var allSecretValues: (() -> [String: String])?              // for transcript redaction
+    var allSecretValues: (() throws -> [String: String])?         // for transcript redaction
     var branchIndex: (() -> BranchIndex)?                       // sessions Trax forked, from BranchService
     @Published var notice: String?
     private let scanner = SessionScanner()

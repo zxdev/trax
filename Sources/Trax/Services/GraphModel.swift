@@ -77,7 +77,7 @@ final class GraphModel: ObservableObject {
 
     /// Supplied by the main window: which sessions are forks, and the stored secrets, so that none turns up as a "concept".
     var branchIndex: (() -> BranchIndex)?
-    var allSecretValues: (() -> [String: String])?
+    var allSecretValues: (() throws -> [String: String])?
 
     private let claude: ClaudeNotes
     private var wanted: String?                         // a session to select once it has been read
@@ -157,7 +157,13 @@ final class GraphModel: ObservableObject {
         reading?.cancel()
         busy = true; notice = nil; message = nil
         let claude = claude, branches = branchIndex?() ?? BranchIndex()
-        let secrets = scope == nil ? [:] : allSecretValues?() ?? [:]
+        let secrets: [String: String]
+        do { secrets = scope == nil ? [:] : try allSecretValues?() ?? [:] } catch {
+            // Without the stored values, a secret could turn up as a "concept".
+            index = nil; selection = nil; graph = ConceptGraph(); map.clear(); wanted = nil
+            busy = false; message = error.localizedDescription
+            return
+        }
         let work = Task.detached(priority: .userInitiated) { () -> (ConceptIndex, Int, [String]?) in
             switch source {
             case .folder(let url):

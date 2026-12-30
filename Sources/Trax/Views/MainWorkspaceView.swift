@@ -112,12 +112,13 @@ struct MainWorkspaceView: View {
             configStore.loadAll(projectPath: nil)
             AppDelegate.showMain = { [openWindow] in openWindow(id: "main"); NSApp.activate() }
             discovery.secretEnv = { [keystore] project, isolated in keystore.env(for: project, isolated: isolated) }
-            discovery.allSecretValues = { [keystore] in keystore.allValues() }
+            discovery.allSecretValues = { [keystore] in try keystore.allValues() }
             discovery.branchIndex = { [branches] in BranchIndex(branches.branches) }
             graph.branchIndex = { [branches] in BranchIndex(branches.branches) }
-            graph.allSecretValues = { [keystore] in keystore.allValues() }
+            graph.allSecretValues = { [keystore] in try keystore.allValues() }
             tabs.reveal = { [ui] in ui.showMarkdownPane = true; AppDelegate.showMain?() }
-            if let e = branches.loadError { discovery.lastError = e }
+            let unreadable = [branches.loadError, keystore.loadError, forge.loadError].compactMap { $0 }
+            if !unreadable.isEmpty { discovery.lastError = unreadable.joined(separator: "\n\n") }
         }
         .onChange(of: discovery.selectedID) { _, id in
             configStore.loadAll(projectPath: discovery.selectedSession?.projectPath)

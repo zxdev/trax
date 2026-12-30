@@ -233,8 +233,9 @@ struct MergeSheet: View {
     }
 
     private func compare() {
+        let secrets: [String: String]
+        do { secrets = try discovery.allSecretValues?() ?? [:] } catch { form.error = error.localizedDescription; return }
         form.error = nil; form.step = "Starting…"
-        let secrets = discovery.allSecretValues?() ?? [:]
         // The stored copy: this sheet may have been opened before an earlier merge was recorded.
         let current = branches.branches.first { $0.id == branch.id } ?? branch
         form.task = Task {

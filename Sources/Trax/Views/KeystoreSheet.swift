@@ -64,7 +64,8 @@ struct KeystoreSheet: View {
                 Button { form.clear() } label: { Label("New", systemImage: "plus") }
                 Spacer()
                 Button(role: .destructive) {
-                    if let n = form.selected { try? keystore.delete(n); form.clear() }
+                    guard let n = form.selected else { return }
+                    do { try keystore.delete(n); form.clear() } catch { form.error = error.localizedDescription }
                 } label: { Image(systemName: "trash") }.disabled(form.selected == nil)
             }.padding(8)
         }

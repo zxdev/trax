@@ -3,12 +3,13 @@ import Combine
 import Security
 
 enum KeystoreError: LocalizedError {
-    case badName(String), keychain(OSStatus), missing(String)
+    case badName(String), keychain(OSStatus), missing(String), store(String)
     var errorDescription: String? {
         switch self {
         case .badName(let n): "“\(n)” isn't allowed as a secret name. Use letters, digits and underscores, and don't override PATH, HOME, SHELL, USER, TERM, TMPDIR a DYLD_/LD_ variable, or start with TRAX_."
         case .keychain(let s): "Keychain error \(s): \((SecCopyErrorMessageString(s, nil) as String?) ?? "unknown")"
         case .missing(let n): "No secret named \(n)."
+        case .store(let m): m
         }
     }
 }
@@ -53,6 +54,8 @@ struct KeychainStore {
 @MainActor
 final class KeystoreService: ObservableObject {
     @Published private(set) var secrets: [SecretMeta] = []
+    /// Set if keystore.json exists but can't be read. Nothing is saved then, so the file isn't overwritten.
+    @Published private(set) var loadError: String?
 
     private let keychain: KeychainStore
     private let file: URL
@@ -61,10 +64,10 @@ final class KeystoreService: ObservableObject {
          home: URL = FileManager.default.homeDirectoryForCurrentUser) {
         keychain = KeychainStore(service: service)
         file = home.appendingPathComponent(".trax/keystore.json")
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
         let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
-        if let data = try? Data(contentsOf: file), let list = try? dec.decode([SecretMeta].self, from: data) {
-            secrets = list.sorted { $0.name < $1.name }
-        }
+        do { secrets = try dec.decode([SecretMeta].self, from: Data(contentsOf: file)).sorted { $0.name < $1.name } }
+        catch { loadError = "~/.trax/keystore.json can't be read, so secrets are off until it's repaired or moved away. Their values are still in your Keychain." }
     }
 
     nonisolated static func isValidName(_ n: String) -> Bool {
@@ -84,6 +87,7 @@ final class KeystoreService: ObservableObject {
 
     /// Creates or updates a secret. Pass `value: nil` to change only the metadata of an existing one.
     func save(name: String, value: String?, note: String, projects: [String], allowIsolated: Bool) throws {
+        if let loadError { throw KeystoreError.store(loadError) }
         guard Self.isValidName(name) else { throw KeystoreError.badName(name) }
         if let value { try keychain.set(value, for: name) }
         else if keychain.get(name) == nil { throw KeystoreError.missing(name) }
@@ -95,6 +99,7 @@ final class KeystoreService: ObservableObject {
     }
 
     func delete(_ name: String) throws {
+        if let loadError { throw KeystoreError.store(loadError) }
         keychain.delete(name)
         secrets.removeAll { $0.name == name }
         try persist()
@@ -103,9 +108,11 @@ final class KeystoreService: ObservableObject {
     /// Only for an explicit "Reveal" by the user.
     func reveal(_ name: String) -> String? { keychain.get(name) }
 
-    /// Every stored value, for redacting transcripts before they leave the machine.
-    func allValues() -> [String: String] {
-        Dictionary(uniqueKeysWithValues: secrets.compactMap { s in keychain.get(s.name).map { (s.name, $0) } })
+    /// Every stored value, for redacting transcripts before they leave the machine. Throws if the names are unknown:
+    /// an empty answer would let every secret through.
+    func allValues() throws -> [String: String] {
+        if let loadError { throw KeystoreError.store(loadError) }
+        return Dictionary(uniqueKeysWithValues: secrets.compactMap { s in keychain.get(s.name).map { (s.name, $0) } })
     }
 
     /// The environment to inject into a session. Isolated sessions get only secrets flagged allowIsolated.
