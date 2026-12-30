@@ -136,7 +136,7 @@ struct SidebarView: View {
                     Button("Export Transcript…") { discovery.exportTranscript(session) }
                 }
                 if session.isolated && !session.isLive {
-                    Button("Discard Sandbox", role: .destructive) { discovery.discardSandbox(session) }
+                    Button("Discard Sandbox…", role: .destructive) { ui.discardCandidate = session }
                 }
             }
     }

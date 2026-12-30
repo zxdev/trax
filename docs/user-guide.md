@@ -84,7 +84,7 @@ the transcripts themselves are kept is up to Claude Code, not Trax.
 Token counts (e.g. `19.7k tok`) exclude cache reads, which would otherwise dwarf everything; hover for the
 breakdown. They are tokens, not money.
 
-Right-click a session for: Resume, Take Over…, Stop Session, Find Related, Fork…, Merge into Parent…, Export Transcript…, Discard Sandbox.
+Right-click a session for: Resume, Take Over…, Stop Session, Find Related, Fork…, Merge into Parent…, Export Transcript…, Discard Sandbox….
 
 **Teammates** lists your agents (`~/.claude/agents` and the project's `.claude/agents`) plus any subagent type
 seen in transcripts. The dot and text show **Active / Complete / Failed / Idle**, with run counts and tokens.
@@ -213,7 +213,8 @@ from it, add that as a secret with *Allow in isolated sessions* on. A command in
 file itself.
 
 Resume an isolated session from the sidebar and it returns to the same sandbox with its rules re-applied.
-*Discard Sandbox* (right-click) deletes the clone once you're done.
+*Discard Sandbox…* (right-click) permanently deletes the clone, its conversation and any transcripts exported from it once
+you're done. Copy out what you want to keep first. Claude's own prompt history (`~/.claude/history.jsonl`) still lists what you typed.
 
 **Export a transcript:** toolbar share icon, or right-click → *Export Transcript…*. You get a readable `.md` and
 a trimmed `.jsonl` (conversation only, no system-prompt snapshots), with every secret value you've stored

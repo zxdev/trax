@@ -12,6 +12,7 @@ final class UIState: ObservableObject {
     @Published var showKeystore = false
     @Published var isolatedProject: String?      // project path the isolated-session sheet is for
     @Published var takeoverCandidate: ClaudeSession?
+    @Published var discardCandidate: ClaudeSession?
 
     /// Projects = sessions grouped by project; Recent = one flat list, newest first, with search and filters.
     @Published var sidebarMode = SidebarMode(rawValue: UserDefaults.standard.string(forKey: "trax.sidebarMode") ?? "") ?? .projects {
@@ -105,6 +106,15 @@ struct MainWorkspaceView: View {
             Button("Cancel", role: .cancel) { ui.takeoverCandidate = nil }
         } message: {
             Text("This stops the running claude process (SIGTERM) and resumes the same conversation inside Trax. Unsaved work in that terminal or editor is not protected.")
+        }
+        .alert("Discard this sandbox?", isPresented: .isSet($ui.discardCandidate)) {
+            Button("Discard", role: .destructive) {
+                if let s = ui.discardCandidate { discovery.discardSandbox(s) }
+                ui.discardCandidate = nil
+            }
+            Button("Cancel", role: .cancel) { ui.discardCandidate = nil }
+        } message: {
+            Text("This permanently deletes the copy of the project, with any changes made in it, and its conversation, including transcripts exported from it. The original project isn't touched.")
         }
         .noticeAlert("Trax", $discovery.notice)
         .noticeAlert("Trax", $discovery.lastError)

@@ -155,11 +155,16 @@ enum Isolation {
         return try? JSONDecoder().decode(Sandbox.self, from: data)
     }
 
-    /// Deletes a sandbox, but only a directory directly inside ~/.trax/sandboxes.
+    /// Deletes a sandbox (only a directory directly inside ~/.trax/sandboxes) and the conversations held in it.
+    /// The clone goes first, as the part most likely to fail: the sandbox and its conversation are then still there to retry.
     static func discard(_ sb: Sandbox, home: URL = FileManager.default.homeDirectoryForCurrentUser) throws {
         let dir = URL(fileURLWithPath: sb.dir).standardizedFileURL
         guard dir.deletingLastPathComponent().path == root(home: home).standardizedFileURL.path,
               !sb.id.isEmpty, !sb.id.contains("/") else { throw IsolationError.unsafeSource("Refusing to delete \(sb.dir).") }
-        try FileManager.default.removeItem(at: dir)
+        let fm = FileManager.default
+        if fm.fileExists(atPath: sb.work) { try fm.removeItem(atPath: sb.work) }
+        try fm.removeItem(at: dir)
+        let conversations = transcriptDir(forWorkDir: sb.work, home: home.standardizedFileURL.path)      // the clone's path is unique to it
+        if fm.fileExists(atPath: conversations) { try fm.removeItem(atPath: conversations) }
     }
 }

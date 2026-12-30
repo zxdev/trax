@@ -450,8 +450,8 @@ final class SessionDiscoveryService: ObservableObject {
             lastError = "A session is still running in that sandbox. Stop it first."
             return
         }
-        do { try Isolation.discard(sb); notice = "Discarded sandbox \(sb.id). The original project was not touched."; refresh() }
-        catch { lastError = error.localizedDescription }
+        do { try Isolation.discard(sb); notice = "Discarded sandbox \(sb.id) and its conversation. The original project was not touched."; refresh() }
+        catch { lastError = "Couldn't finish discarding the sandbox: \(error.localizedDescription)"; refresh() }
     }
 
     private func sandbox(of session: ClaudeSession) -> Sandbox? {

@@ -6,7 +6,7 @@ reaching for: reusable agents and skills, secret management, an editor and a way
 
 | | |
 |---|---|
-| **Version** | 0.3.2 (early; see *Maturity*) |
+| **Version** | 0.3.3 (early; see *Maturity*) |
 | **Platform** | macOS 14 or later, Apple silicon (built and tested on arm64) |
 | **Licence** | Apache-2.0 |
 | **Size** | ~7,000 lines of Swift, one dependency ([SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), MIT) |
@@ -50,7 +50,7 @@ and the packaged `.app` and disk image. Automated tests cover the logic, the dae
 - **Cost is shown as tokens, not currency.** No price table is bundled.
 - **Distribution is unsigned by default.** Other Macs will show a Gatekeeper warning until the app is signed with a
   Developer ID and notarized (see [releasing](releasing.md)).
-- **Not exercised yet:** https/ssh Forge URLs, the *Discard Sandbox* menu item through the UI, and Intel Macs.
+- **Not exercised yet:** https/ssh Forge URLs and Intel Macs.
 - **Its protocol is private.** The daemon speaks a small binary framing over its socket, not a published API.
 
 ## Risks worth knowing

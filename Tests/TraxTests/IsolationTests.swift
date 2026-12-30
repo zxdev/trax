@@ -138,6 +138,39 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: e.project + "/a.txt"))
     }
 
+    /// Writes a conversation for `sb` where claude would, and returns its folder.
+    private func converse(_ sb: Sandbox, _ e: Env) -> String {
+        let dir = Isolation.transcriptDir(forWorkDir: sb.work, home: e.homePath), rel = String(dir.dropFirst(e.tmp.path.count + 1))
+        e.tmp.write(rel + "/one.jsonl", "{}\n"); e.tmp.write(rel + "/one/subagents/agent.jsonl", "{}\n")
+        return dir
+    }
+
+    @Test func discardDeletesOnlyItsOwnConversations() throws {
+        let e = Env(), fm = FileManager.default
+        let a = try Isolation.prepare(project: e.project, instructions: "i", id: "alpha", home: e.home)
+        let b = try Isolation.prepare(project: e.project, instructions: "i", id: "alpha-2", home: e.home)
+        let mine = converse(a, e), other = converse(b, e)
+        e.tmp.write("home/.claude/projects/-some-project/real.jsonl", "{}\n")
+        try Isolation.discard(a, home: e.home)
+        #expect(!fm.fileExists(atPath: a.dir) && !fm.fileExists(atPath: mine))
+        #expect(fm.fileExists(atPath: b.dir) && fm.fileExists(atPath: other + "/one.jsonl"))
+        #expect(fm.fileExists(atPath: e.homePath + "/.claude/projects/-some-project/real.jsonl"))
+    }
+
+    /// A refused or failed discard has to leave the conversation: its sidebar row is the only way to try again.
+    @Test func conversationSurvivesAFailedDiscard() throws {
+        let e = Env(), fm = FileManager.default
+        let sb = try Isolation.prepare(project: e.project, instructions: "i", home: e.home)
+        let dir = converse(sb, e), locked = sb.work + "/sub"
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: locked)               // a read-only folder, as Go's module cache has
+        #expect(throws: (any Error).self) { try Isolation.discard(sb, home: e.home) }
+        #expect(fm.fileExists(atPath: dir + "/one.jsonl"))
+        #expect(Isolation.load(id: sb.id, home: e.home) == sb)                               // so the row stays in the sidebar
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked)
+        try Isolation.discard(sb, home: e.home)
+        #expect(!fm.fileExists(atPath: sb.dir) && !fm.fileExists(atPath: dir))
+    }
+
     @Test func transcriptDirIsOneFlatSegment() {
         let d = Isolation.transcriptDir(forWorkDir: "/Users/me/.trax/sandboxes/a-1/work", home: "/Users/me")
         #expect(d == "/Users/me/.claude/projects/-Users-me--trax-sandboxes-a-1-work")
