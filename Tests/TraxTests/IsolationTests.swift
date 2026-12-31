@@ -94,7 +94,7 @@ import Testing
         let (_, _, denyA) = try settings(a)
         #expect(!denyA.contains("Read(~/.trax/**)"))
         #expect(!denyA.contains { $0.contains("sandboxes/alpha") })
-        #expect(denyA.contains("Read(~/.trax/keystore.json)") && denyA.contains("Read(~/.trax/branches.json)") && denyA.contains("Read(~/.trax/worktrees/**)")
+        #expect(denyA.contains("Read(~/.trax/keystore.json)") && denyA.contains("Read(~/.trax/branches.json)") && denyA.contains("Read(~/.trax/names.json)") && denyA.contains("Read(~/.trax/worktrees/**)")
                 && denyA.contains("Read(~/.trax/sockets/**)"))
 
         // A second sandbox is hidden from the first when the first is (re)launched, and vice versa.

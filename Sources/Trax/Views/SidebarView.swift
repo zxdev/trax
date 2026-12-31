@@ -181,6 +181,9 @@ struct SidebarView: View {
                 if case .trax = session.kind {
                     Button("Stop Session", role: .destructive) { discovery.stop(session) }
                 }
+                if session.nameKey != nil {
+                    Button("Rename…") { ui.newName = session.title; ui.renameCandidate = session }
+                }
                 GraphSessionButton(session: session, graph: graph)
                 BranchActions(session: session, branches: branches, discovery: discovery)
                 if session.transcriptPath != nil {

@@ -13,6 +13,8 @@ final class UIState: ObservableObject {
     @Published var isolatedProject: String?      // project path the isolated-session sheet is for
     @Published var takeoverCandidate: ClaudeSession?
     @Published var discardCandidate: ClaudeSession?
+    @Published var renameCandidate: ClaudeSession?
+    @Published var newName = ""
 
     /// Projects = sessions grouped by project; Recent = one flat list, newest first, with search and filters.
     @Published var sidebarMode = SidebarMode(rawValue: UserDefaults.standard.string(forKey: "trax.sidebarMode") ?? "") ?? .projects {
@@ -76,6 +78,7 @@ struct MainWorkspaceView: View {
                     ForEach(HistoryWindow.allCases) { Text($0.label).tag($0) }
                 } label: { Label("Previous Sessions", systemImage: "clock.arrow.circlepath") }
                     .pickerStyle(.menu)
+                    .frame(minWidth: 184)       // the widest choice; on a first launch the toolbar otherwise shrinks it to a blank button
                     .help("How far back to list ended sessions in the sidebar (live sessions always show)")
                 Button { refreshAll() } label: { Label("Refresh", systemImage: "arrow.clockwise") }
                 Button { if let s = discovery.selectedSession { discovery.exportTranscript(s) } } label: { Label("Export Transcript", systemImage: "square.and.arrow.up") }
@@ -116,6 +119,15 @@ struct MainWorkspaceView: View {
         } message: {
             Text("This permanently deletes the copy of the project, with any changes made in it, and its conversation, including transcripts exported from it. The original project isn't touched.")
         }
+        .alert("Rename session", isPresented: .isSet($ui.renameCandidate), presenting: ui.renameCandidate) { session in
+            TextField("Name", text: $ui.newName)
+            Button("Rename") { rename(session, to: ui.newName) }
+            Button("Cancel", role: .cancel) {}
+        } message: { session in
+            Text(session.branch == nil
+                 ? "The name is only used in Trax. Leave it empty to go back to the session's own title."
+                 : "The name is only used in Trax. The git branch and folder keep theirs.")
+        }
         .noticeAlert("Trax", $discovery.notice)
         .noticeAlert("Trax", $discovery.lastError)
         .onAppear {
@@ -124,10 +136,10 @@ struct MainWorkspaceView: View {
             discovery.secretEnv = { [keystore] project, isolated in keystore.env(for: project, isolated: isolated) }
             discovery.allSecretValues = { [keystore] in try keystore.allValues() }
             discovery.branchIndex = { [branches] in BranchIndex(branches.branches) }
-            graph.branchIndex = { [branches] in BranchIndex(branches.branches) }
+            graph.branchIndex = { [branches, discovery] in BranchIndex(branches.branches, names: discovery.names.byKey) }
             graph.allSecretValues = { [keystore] in try keystore.allValues() }
             tabs.reveal = { [ui] in ui.showMarkdownPane = true; AppDelegate.showMain?() }
-            let unreadable = [branches.loadError, keystore.loadError, forge.loadError].compactMap { $0 }
+            let unreadable = [branches.loadError, keystore.loadError, forge.loadError, discovery.names.loadError].compactMap { $0 }
             if !unreadable.isEmpty { discovery.lastError = unreadable.joined(separator: "\n\n") }
         }
         .onChange(of: discovery.selectedID) { _, id in
@@ -166,6 +178,17 @@ struct MainWorkspaceView: View {
                 }
             }
         }
+    }
+
+    private func rename(_ session: ClaudeSession, to name: String) {
+        guard name != session.title else { return }         // unchanged: don't pin a title that may still improve
+        do {
+            if let b = session.branch {
+                guard !name.allSatisfy(\.isWhitespace) else { return }
+                try branches.rename(b, to: name)
+                try discovery.rename(session, to: "")      // a label from before it was known to be a fork would hide this
+            } else { try discovery.rename(session, to: name) }
+        } catch { discovery.lastError = error.localizedDescription }
     }
 
     private func addProject() {

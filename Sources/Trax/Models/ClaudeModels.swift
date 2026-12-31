@@ -93,6 +93,8 @@ struct ClaudeSession: Identifiable, Hashable {
         if case .trax(let path) = kind { return path }
         return nil
     }
+    /// What a name given with Rename… is kept under: the conversation, or the shell. Nil until claude has started one.
+    var nameKey: String? { isShell ? id : claudeSessionId }
     var isLive: Bool { if case .history = kind { return false } else { return true } }
     var totalTokens: Int { usage.fresh + runs.reduce(0) { $0 + $1.tokens } }
 }

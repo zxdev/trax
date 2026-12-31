@@ -12,7 +12,7 @@ that can't read your other Claude sessions.
 
 *Trax with example projects.*
 
-> **Status: 0.4.3, early.** It works and has been exercised end to end on macOS 26 / Apple silicon, but it is young.
+> **Status: 0.4.4, early.** It works and has been exercised end to end on macOS 26 / Apple silicon, but it is young.
 > Read the [executive summary](docs/executive-summary.md) for exactly what is and isn't established.
 
 New here? Start with the [welcome](docs/00-welcome.md), then the [user guide](docs/user-guide.md).

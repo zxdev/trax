@@ -149,6 +149,14 @@ private func branch(_ id: String, of parent: String, worktree: String? = nil) ->
         #expect(!BranchService.canFork(session(nil)) && !BranchService.canFork(session("P", isolated: true)) && !BranchService.canFork(session("P", shell: true)))
     }
 
+    @Test func renamingAForkIsRemembered() async throws {
+        let e = Env(), s = BranchService(home: e.home)
+        let b = try await s.fork(session("P"), name: "first", intent: "", worktree: false)
+        try s.rename(b, to: " second  name ")
+        #expect(s.branches.map(\.name) == ["second name"])
+        #expect(BranchIndex(BranchService(home: e.home).branches).name(of: b.id) == "second name")
+    }
+
     @Test func anUnreadableStoreIsNotOverwritten() async throws {
         let e = Env()
         e.tmp.write(".trax/branches.json", "{ not json")

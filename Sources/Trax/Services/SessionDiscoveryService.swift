@@ -68,7 +68,7 @@ final class SessionScanner: @unchecked Sendable {
 
     /// `runningOnly` lists the running sessions without opening a transcript, so without their token counts and subagents.
     func scan(pinned: [String], history: HistoryWindow, branches: BranchIndex, revealed: Set<String>,
-              runningOnly: Bool = false) -> [ProjectSection] {
+              names: [String: String] = [:], runningOnly: Bool = false) -> [ProjectSection] {
         let historyCutoff = history.cutoff()
         let liveClaudes = readLiveClaudes()
         var sessions: [ClaudeSession] = []
@@ -175,6 +175,10 @@ final class SessionScanner: @unchecked Sendable {
             }
         }
         index.forget(except: seenFiles)
+
+        for i in sessions.indices {
+            if let name = sessions[i].nameKey.flatMap({ names[$0] }) { sessions[i].title = name }
+        }
 
         // 4. Group by project, including user-pinned projects that have no sessions yet.
         var grouped: [String: [ClaudeSession]] = [:]
@@ -286,6 +290,7 @@ final class SessionDiscoveryService: ObservableObject {
     @Published var notice: String?
     private let scanner: SessionScanner
     private let defaults: UserDefaults
+    private(set) var names: SessionNames
     private let attention = Attention()
     private var pinned: [String] = []
     private var revealed: Set<String> = []          // ended sessions to list even if they're older than `historyWindow`
@@ -316,6 +321,7 @@ final class SessionDiscoveryService: ObservableObject {
     init(scanner: SessionScanner = SessionScanner(), defaults: UserDefaults = .standard, interval: TimeInterval = 2) {
         self.scanner = scanner
         self.defaults = defaults
+        names = SessionNames(home: scanner.home)
         _historyWindow = Published(initialValue: .stored(in: defaults))
         try? FileManager.default.createDirectory(
             at: scanner.socketsDir, withIntermediateDirectories: true,
@@ -342,10 +348,10 @@ final class SessionDiscoveryService: ObservableObject {
         let scanner = self.scanner
         let pinned = self.pinned
         let history = self.historyWindow
-        let branches = branchIndex?() ?? BranchIndex(), revealed = self.revealed
+        let branches = branchIndex?() ?? BranchIndex(), revealed = self.revealed, names = self.names.byKey
         Task.detached(priority: priority) {
             let sections = scanner.scan(pinned: pinned, history: history, branches: branches, revealed: revealed,
-                                        runningOnly: runningOnly)
+                                        names: names, runningOnly: runningOnly)
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 self.projectSections = sections
@@ -450,6 +456,14 @@ final class SessionDiscoveryService: ObservableObject {
         refresh()
     }
 
+    /// An empty name goes back to the session's own title.
+    func rename(_ session: ClaudeSession, to raw: String) throws {
+        guard let key = session.nameKey else { return }
+        let name = raw.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        try names.set(name.isEmpty ? nil : String(name.prefix(60)), for: [key])
+        refresh()
+    }
+
     func newShell(in project: String? = nil) { createNewSession(in: project ?? currentProject, shell: true) }
     func newClaude(in project: String? = nil) { createNewSession(in: project ?? currentProject) }
 
@@ -478,8 +492,11 @@ final class SessionDiscoveryService: ObservableObject {
             lastError = "A session is still running in that sandbox. Stop it first."
             return
         }
-        do { try Isolation.discard(sb); notice = "Discarded sandbox \(sb.id) and its conversation. The original project was not touched."; refresh() }
-        catch { lastError = "Couldn't finish discarding the sandbox: \(error.localizedDescription)"; refresh() }
+        do {
+            try Isolation.discard(sb)
+            try? names.set(nil, for: allSessions.filter { $0.sandboxDir == dir }.compactMap(\.nameKey))
+            notice = "Discarded sandbox \(sb.id) and its conversation. The original project was not touched."; refresh()
+        } catch { lastError = "Couldn't finish discarding the sandbox: \(error.localizedDescription)"; refresh() }
     }
 
     private func sandbox(of session: ClaudeSession) -> Sandbox? {

@@ -65,7 +65,7 @@ final class ClaudeNotes: @unchecked Sendable {
                 }
                 guard !parts.isEmpty else { continue }
                 let project = roots[f.url.deletingLastPathComponent().path] ?? ""
-                sessions.append(.init(url: f.url, parts: parts, name: branches.byID[id]?.name ?? talk.title ?? "Session \(id.prefix(8))",
+                sessions.append(.init(url: f.url, parts: parts, name: branches.name(of: id) ?? talk.title ?? "Session \(id.prefix(8))",
                                       group: Self.last(project), kind: .session(id: id, project: project, date: f.changed),
                                       links: talk.wrote.map { URL(fileURLWithPath: $0).standardizedFileURL } + (parent.map { [$0] } ?? [])))
             }

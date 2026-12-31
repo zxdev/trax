@@ -54,7 +54,9 @@ words, in either view. It doesn't search what was said in them. In *Projects*, m
 and Teammates, Forges and Skills & Tools are hidden until you clear the box.
 
 **Titles.** A session shows the name you gave it, else the title Claude gave it, else your first prompt. To rename one,
-type `/rename <new name>` in the session. A fork always shows the name you chose when forking.
+right-click it and choose **Rename…**. That name is only used in Trax, so it works while the session is busy and after it
+has ended. Leave it empty to go back to the session's own title. Typing `/rename <new name>` in the session also works, but
+a name given with *Rename…* wins. A fork keeps the name you chose when forking until you use *Rename…*.
 
 **Waiting for you.** While any session needs your input, it is listed above everything else in the sidebar; click it to
 go to it. This includes sessions running outside Trax (marked `EXTERNAL`), which the Dock badge doesn't count.
@@ -96,7 +98,7 @@ they are long; the sidebar says *Loading sessions…* until they are in.
 Token counts (e.g. `19.7k tok`) exclude cache reads, which would otherwise dwarf everything; hover for the
 breakdown. They are tokens, not money.
 
-Right-click a session for: Resume, Take Over…, Stop Session, Find Related, Fork…, Merge into Parent…, Export Transcript…, Discard Sandbox….
+Right-click a session for: Resume, Take Over…, Stop Session, Rename…, Find Related, Fork…, Merge into Parent…, Export Transcript…, Discard Sandbox….
 
 **Teammates** lists your agents (`~/.claude/agents` and the project's `.claude/agents`) plus any subagent type
 seen in transcripts. The dot and text show **Active / Complete / Failed / Idle**, with run counts and tokens.
@@ -333,6 +335,7 @@ you're typing in it, otherwise the terminal — and each remembers its own size 
 | `~/.trax/keystore.json` | secret *names*, notes and scopes (no values) |
 | `~/.trax/sandboxes/<id>/` | an isolated session: `work/`, `settings.json`, `test-instructions.md`, `exports/` |
 | `~/.trax/branches.json` | which sessions were forked from which, and what was last merged (mode 0600) |
+| `~/.trax/names.json` | names you gave sessions with *Rename…* (mode 0600) |
 | `~/.trax/worktrees/<name>-<id>/` | a branch's copy of the code |
 | `~/.trax/exports/` | exported transcripts of non-isolated sessions |
 | macOS Keychain, service `com.trax.keystore` | secret values |

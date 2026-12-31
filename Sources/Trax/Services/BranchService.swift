@@ -4,12 +4,17 @@ import Combine
 /// Looks sessions up by their Claude UUID or by the worktree they run in.
 struct BranchIndex: Sendable {
     let byID: [String: SessionBranch]
+    private let names: [String: String]
     private let worktrees: [(path: String, branch: SessionBranch)]
 
-    init(_ branches: [SessionBranch] = []) {
+    init(_ branches: [SessionBranch] = [], names: [String: String] = [:]) {
+        self.names = names
         byID = Dictionary(branches.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         worktrees = branches.compactMap { b in b.worktree.map { ($0.path, b) } }
     }
+
+    /// The name the user gave a session, by renaming or forking it.
+    func name(of id: String) -> String? { names[id] ?? byID[id]?.name }
 
     /// The branch whose worktree contains `dir`.
     func owner(of dir: String) -> SessionBranch? {
@@ -171,6 +176,10 @@ final class BranchService: ObservableObject {
             if let old = $0.lastMerge, old.id != plan.id { $0.earlierMerges = ($0.earlierMerges ?? []) + [old] }
             $0.lastMerge = .init(id: plan.id, date: Date(), agreed: plan.agreed)
         }
+    }
+
+    func rename(_ b: SessionBranch, to name: String) throws {
+        try change(b.id) { $0.name = Self.cleanName(name) }
     }
 
     // MARK: closing

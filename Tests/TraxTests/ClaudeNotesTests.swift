@@ -110,6 +110,8 @@ private struct Home {
                               worktree: WorktreeInfo(repo: "/work/app", path: "/wt/b", gitBranch: "trax/b"), createdAt: Date())
         let lib = h.claude.read(ClaudeScope(memories: false), branches: BranchIndex([b]))
         #expect(lib.projects == ["/work/app"] && Set(lib.sources.compactMap(\.name)) == ["x", "try it"])
+        let renamed = h.claude.read(ClaudeScope(memories: false), branches: BranchIndex([b], names: ["iso": "My name"]))
+        #expect(Set(renamed.sources.compactMap(\.name)) == ["My name", "try it"])
     }
 
     @Test func storedSecretsAreNeverIndexed() {

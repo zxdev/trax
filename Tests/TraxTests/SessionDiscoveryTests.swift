@@ -68,4 +68,32 @@ import Testing
         #expect(service.allSessions.map(\.title) == ["Running one"])
         #expect(HistoryWindow.stored(in: defaults) == .none)
     }
+
+    @Test func aRenamedSessionKeepsItsNameUntilItIsCleared() async throws {
+        let t = home(), defaults = TempDefaults(), service = service(t, defaults)
+        func title(_ id: String) -> String? { service.allSessions.first { $0.claudeSessionId == id }?.title }
+        try await wait { service.listed == .all }
+        try service.rename(#require(service.allSessions.first { $0.claudeSessionId == "live" }), to: "  My\n name ")
+        try service.rename(#require(service.allSessions.first { $0.claudeSessionId == "done" }), to: String(repeating: "é", count: 99))
+        try await wait { title("live") == "My name" && title("done")?.count == 60 }
+        let mode = try FileManager.default.attributesOfItem(atPath: t.path + "/.trax/names.json")[.posixPermissions] as? NSNumber
+        #expect(mode?.intValue == 0o600)
+
+        // The next launch, from its very first list.
+        let next = self.service(t, defaults)
+        try await wait { !next.allSessions.isEmpty }
+        #expect(next.allSessions.first { $0.claudeSessionId == "live" }?.title == "My name")
+
+        try service.rename(#require(service.allSessions.first { $0.claudeSessionId == "live" }), to: " ")
+        try await wait { title("live") == "Running one" }
+        #expect(title("done")?.count == 60)
+    }
+
+    @Test func shellsAreNamedByIdAndASessionWithoutAConversationCannotBe() {
+        func s(_ claude: String?, shell: Bool) -> ClaudeSession {
+            ClaudeSession(id: "trax:1", title: "", projectPath: "/p", gitBranch: "", status: .idle, kind: .trax(socketPath: "/s"),
+                          claudeSessionId: claude, usage: TokenUsage(), runs: [], lastUpdated: .distantPast, isShell: shell)
+        }
+        #expect(s(nil, shell: true).nameKey == "trax:1" && s("c", shell: false).nameKey == "c" && s(nil, shell: false).nameKey == nil)
+    }
 }

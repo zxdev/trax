@@ -56,7 +56,7 @@ enum Isolation {
     /// ~/.trax too, and a Read deny also stops the Write/Edit tools, which would cripple the session. So: the state
     /// files and folders by name, plus every OTHER sandbox that exists when this one is launched.
     static func traxsStateDenials(excluding id: String, home: String) -> [String] {
-        let state = ["sockets/**", "forges/**", "exports/**", "worktrees/**", "branches.json", "keystore.json", "forges.json", "projects.json"].map { "Read(~/.trax/\($0))" }
+        let state = ["sockets/**", "forges/**", "exports/**", "worktrees/**", "branches.json", "names.json", "keystore.json", "forges.json", "projects.json"].map { "Read(~/.trax/\($0))" }
         let others = ((try? FileManager.default.contentsOfDirectory(atPath: home + "/.trax/sandboxes")) ?? [])
             .filter { $0 != id && !$0.hasPrefix(".") }.sorted().map { "Read(~/.trax/sandboxes/\($0)/**)" }
         return state + others

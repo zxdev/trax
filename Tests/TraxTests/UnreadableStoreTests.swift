@@ -31,6 +31,15 @@ import Testing
         #expect(try k.allValues().isEmpty)
     }
 
+    @Test func aDamagedNameListIsReportedAndNeverOverwritten() throws {
+        let t = TempDir()
+        let file = t.write(".trax/names.json", Self.damaged)
+        var n = SessionNames(home: t.url)
+        #expect(n.loadError?.contains("names.json") == true)
+        #expect(throws: SessionNames.Unreadable.self) { try n.set("x", for: ["a"]) }
+        #expect(try String(contentsOf: file, encoding: .utf8) == Self.damaged)
+    }
+
     @Test func aDamagedForgeListIsReportedAndNeverOverwritten() async throws {
         let t = TempDir()
         let file = t.write("home/.trax/forges.json", Self.damaged)

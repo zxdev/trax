@@ -77,8 +77,11 @@ wrongly claim an unrelated Claude in the same folder.
 *Project paths* come from the `cwd` recorded inside a transcript, not from the directory name, because the
 directory name encodes `/` and `-` identically and is lossy.
 
-**Titles.** A running session shows the name in Claude's live-session list. Otherwise the title comes from the transcript:
-the last `custom-title` record (`/rename`), else the last `ai-title`, else the first prompt. A fork's own name comes first.
+**Titles.** A name given with *Rename…* wins. It is Trax's own label, kept in `~/.trax/names.json` by Claude session id (by
+daemon id for a shell); nothing is typed into the session or written to its transcript. A fork's name is in
+`branches.json`, and *Rename…* changes it there. Without either, a running session shows the name in Claude's live-session
+list. Otherwise the title comes from the transcript: the last `custom-title` record (`/rename`), else the last `ai-title`,
+else the first prompt.
 
 **First scan.** Reading every listed transcript from the start takes seconds, so launch scans twice: first the running
 sessions without opening a transcript (no token counts yet), then everything. Scans never overlap. A change made during
@@ -150,7 +153,7 @@ and topic. A base record that a side fails to mention counts as unchanged; only 
 base only if that marker is in the parent's transcript, so a discarded note isn't mistaken for a merged one.
 
 **Worktrees.** `git worktree add`, then the parent's tracked edits via `git stash create` (which leaves its files, index
-and stash list alone) and copies of untracked files. Isolated sessions can't read `worktrees/` or `branches.json`.
+and stash list alone) and copies of untracked files. Isolated sessions can't read `worktrees/`, `branches.json` or `names.json`.
 
 ## Graph
 
@@ -182,7 +185,7 @@ note, project scope, allow-in-isolated flag) in `~/.trax/keystore.json` (0600), 
 applies both the project scope and the isolation flag. Transcript export asks the keystore for all values and
 replaces them with `«NAME»` (longest first; values under 4 characters are ignored to avoid mangling text).
 
-**Damaged state files.** `keystore.json`, `forges.json`, `branches.json` and a project's `forge.lock.json` are never
+**Damaged state files.** `keystore.json`, `forges.json`, `branches.json`, `names.json` and a project's `forge.lock.json` are never
 overwritten if they exist but can't be read: the feature is off, with a message, until the file is repaired or moved. A
 keystore that can't be read also refuses to supply values for redaction, so nothing is exported unredacted.
 
