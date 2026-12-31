@@ -42,8 +42,8 @@ private func isAlive(_ pid: Int32) -> Bool {
 }
 
 /// Everything that touches the disk lives here, off the main thread.
-private final class SessionScanner: @unchecked Sendable {
-    let home = FileManager.default.homeDirectoryForCurrentUser
+final class SessionScanner: @unchecked Sendable {
+    let home: URL
     var socketsDir: URL { home.appendingPathComponent(".trax/sockets", isDirectory: true) }
     var claudeProjects: URL { home.appendingPathComponent(".claude/projects", isDirectory: true) }
     var claudeSessions: URL { home.appendingPathComponent(".claude/sessions", isDirectory: true) }
@@ -51,6 +51,8 @@ private final class SessionScanner: @unchecked Sendable {
 
     private let index = TranscriptIndex()
     private let historyPerProject = 8
+
+    init(home: URL = FileManager.default.homeDirectoryForCurrentUser) { self.home = home }
 
     func loadPinned() -> [String] {
         guard let data = try? Data(contentsOf: projectsFile),
@@ -64,7 +66,9 @@ private final class SessionScanner: @unchecked Sendable {
         if let data = try? JSONEncoder().encode(list) { try? data.write(to: projectsFile, options: .atomic) }
     }
 
-    func scan(pinned: [String], history: HistoryWindow, branches: BranchIndex, revealed: Set<String>) -> [ProjectSection] {
+    /// `runningOnly` lists the running sessions without opening a transcript, so without their token counts and subagents.
+    func scan(pinned: [String], history: HistoryWindow, branches: BranchIndex, revealed: Set<String>,
+              runningOnly: Bool = false) -> [ProjectSection] {
         let historyCutoff = history.cutoff()
         let liveClaudes = readLiveClaudes()
         var sessions: [ClaudeSession] = []
@@ -80,7 +84,7 @@ private final class SessionScanner: @unchecked Sendable {
             if let claude { daemonClaudePIDs.insert(claude.pid); liveIds.insert(claude.sessionId) }
             let transcript = claude.flatMap { transcriptURL(sessionId: $0.sessionId, cwd: $0.cwd) }
             if let transcript { seenFiles.insert(transcript.path) }
-            let info = transcript.map(index.info(for:)) ?? TranscriptInfo()
+            let info = runningOnly ? TranscriptInfo() : transcript.map(index.info(for:)) ?? TranscriptInfo()
             // A worktree is listed under the project it was forked from.
             let owner = branches.owner(of: meta.projectPath)
             let forked = claude.flatMap { branches.byID[$0.sessionId] }
@@ -108,7 +112,7 @@ private final class SessionScanner: @unchecked Sendable {
             liveIds.insert(claude.sessionId)
             let transcript = transcriptURL(sessionId: claude.sessionId, cwd: claude.cwd)
             if let transcript { seenFiles.insert(transcript.path) }
-            let info = transcript.map(index.info(for:)) ?? TranscriptInfo()
+            let info = runningOnly ? TranscriptInfo() : transcript.map(index.info(for:)) ?? TranscriptInfo()
             let owner = branches.owner(of: claude.cwd), forked = branches.byID[claude.sessionId]
             sessions.append(ClaudeSession(
                 id: "ext:\(claude.pid)",
@@ -124,7 +128,7 @@ private final class SessionScanner: @unchecked Sendable {
         }
 
         // 3. History: newest transcripts per project, minus anything already live.
-        let projectDirs = (try? FileManager.default.contentsOfDirectory(
+        let projectDirs = runningOnly ? [] : (try? FileManager.default.contentsOfDirectory(
             at: claudeProjects, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
         for dir in projectDirs {
             let dated = ((try? FileManager.default.contentsOfDirectory(
@@ -263,24 +267,31 @@ final class SessionDiscoveryService: ObservableObject {
     @Published var selectedID: String?
     @Published var lastError: String?
     /// Which ended sessions the sidebar lists; changing it rescans at once and is remembered.
-    @Published var historyWindow: HistoryWindow = .stored() {
+    @Published var historyWindow: HistoryWindow {
         didSet {
-            UserDefaults.standard.set(historyWindow.rawValue, forKey: "trax.historyWindow")
+            defaults.set(historyWindow.rawValue, forKey: "trax.historyWindow")
             refresh()
         }
     }
+
+    /// How much of the list is in. The first full scan reads every listed transcript from the start, which takes seconds,
+    /// so the running sessions are listed before it.
+    enum Listed { case nothing, running, all }
+    @Published private(set) var listed = Listed.nothing
 
     /// Supplies the secrets (name -> value) to inject for a project; set by the view that owns the keystore.
     var secretEnv: ((String, Bool) -> [String: String])?        // (project, isolated)
     var allSecretValues: (() throws -> [String: String])?         // for transcript redaction
     var branchIndex: (() -> BranchIndex)?                       // sessions Trax forked, from BranchService
     @Published var notice: String?
-    private let scanner = SessionScanner()
+    private let scanner: SessionScanner
+    private let defaults: UserDefaults
     private let attention = Attention()
     private var pinned: [String] = []
     private var revealed: Set<String> = []          // ended sessions to list even if they're older than `historyWindow`
     private var timer: Timer?
     private var scanning = false
+    private var rescan = false                      // something changed during a scan, so its result is already out of date
 
     var allSessions: [ClaudeSession] { projectSections.flatMap(\.sessions) }
     var selectedSession: ClaudeSession? { allSessions.first { $0.id == selectedID } }
@@ -302,7 +313,10 @@ final class SessionDiscoveryService: ObservableObject {
         return stats
     }
 
-    init() {
+    init(scanner: SessionScanner = SessionScanner(), defaults: UserDefaults = .standard, interval: TimeInterval = 2) {
+        self.scanner = scanner
+        self.defaults = defaults
+        _historyWindow = Published(initialValue: .stored(in: defaults))
         try? FileManager.default.createDirectory(
             at: scanner.socketsDir, withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
@@ -312,25 +326,33 @@ final class SessionDiscoveryService: ObservableObject {
             self?.selectedID = id
             AppDelegate.showMain?()
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                if let self, !self.scanning { self.refresh(priority: .utility) }
+            }
         }
     }
 
-    func refresh() {
-        guard !scanning else { return }
+    /// Someone is usually waiting for the result; only the timer asks for a low priority.
+    func refresh(priority: TaskPriority = .userInitiated) {
+        guard !scanning else { rescan = true; return }
         scanning = true
+        rescan = false
+        let runningOnly = listed == .nothing
         let scanner = self.scanner
         let pinned = self.pinned
         let history = self.historyWindow
         let branches = branchIndex?() ?? BranchIndex(), revealed = self.revealed
-        Task.detached(priority: .utility) {
-            let sections = scanner.scan(pinned: pinned, history: history, branches: branches, revealed: revealed)
+        Task.detached(priority: priority) {
+            let sections = scanner.scan(pinned: pinned, history: history, branches: branches, revealed: revealed,
+                                        runningOnly: runningOnly)
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 self.projectSections = sections
                 self.attention.update(self.allSessions, selected: self.selectedID)
+                self.listed = runningOnly ? .running : .all
                 self.scanning = false
+                if runningOnly || self.rescan { self.refresh() }
             }
         }
     }

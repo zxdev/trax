@@ -80,6 +80,10 @@ directory name encodes `/` and `-` identically and is lossy.
 **Titles.** A running session shows the name in Claude's live-session list. Otherwise the title comes from the transcript:
 the last `custom-title` record (`/rename`), else the last `ai-title`, else the first prompt. A fork's own name comes first.
 
+**First scan.** Reading every listed transcript from the start takes seconds, so launch scans twice: first the running
+sessions without opening a transcript (no token counts yet), then everything. Scans never overlap. A change made during
+one, such as another *Previous Sessions* choice, starts a new scan when it ends.
+
 **Token accounting** (`TranscriptIndex`) parses transcripts incrementally: it remembers the byte offset and reads only
 what was appended, holding back an incomplete last line. Usage is keyed by API message id, because one response is
 written once per content block with the same id; the last record wins. Subagent runs come from `Agent`/`Task`

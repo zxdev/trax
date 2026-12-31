@@ -10,11 +10,11 @@
 ## Cut a release
 
 ```sh
-echo 0.4.2 > VERSION                         # 1. bump
+echo 0.4.3 > VERSION                         # 1. bump
 scripts/test.sh                              # 2. tests
 scripts/build-app.sh                         # 3. dist/Trax.app (ad-hoc signed)
-scripts/make-dmg.sh                          # 4. dist/Trax-0.4.2.dmg  (prints its sha256)
-git tag v0.4.2 && git push --tags            # 5. tag
+scripts/make-dmg.sh                          # 4. dist/Trax-0.4.3.dmg  (prints its sha256)
+git tag v0.4.3 && git push --tags            # 5. tag
 ```
 
 Attach `dist/Trax-<version>.dmg` to a GitHub release for that tag.

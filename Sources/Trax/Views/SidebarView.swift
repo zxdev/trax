@@ -27,7 +27,7 @@ struct SidebarView: View {
 
     @ViewBuilder private func projectsContent(_ stats: [String: TeammateStats]) -> some View {
             let sections = ui.filter.searched(discovery.projectSections)
-            if sections.isEmpty && ui.filter.isSearching {
+            if sections.isEmpty && ui.filter.isSearching && discovery.listed == .all {
                 Text("No sessions match.").foregroundStyle(.secondary).font(.callout)
             }
             ForEach(sections) { section in
@@ -62,6 +62,7 @@ struct SidebarView: View {
                 }
             }
 
+            loadingRow
             if !ui.filter.isSearching { libraryContent(stats) }
     }
 
@@ -152,8 +153,17 @@ struct SidebarView: View {
             .filter { ui.filter.matches($0, openIDs: openIDs) }
             .sorted { $0.lastUpdated > $1.lastUpdated }
         ForEach(rows) { sessionRow($0, showProject: true) }
-        if rows.isEmpty {
+        loadingRow
+        if rows.isEmpty && discovery.listed == .all {
             Text(discovery.allSessions.isEmpty ? "No sessions yet." : "No sessions match.")
+                .foregroundStyle(.secondary).font(.callout)
+        }
+    }
+
+    /// Running sessions are listed at once; reading the ended ones takes a few seconds after launch.
+    @ViewBuilder private var loadingRow: some View {
+        if discovery.listed != .all {
+            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Loading sessions…") }
                 .foregroundStyle(.secondary).font(.callout)
         }
     }

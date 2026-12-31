@@ -76,6 +76,9 @@ The default is **Last 7 days**, and your choice is remembered. This only hides e
 deleted, and a project with nothing left to show drops out of the list (projects you added by hand stay). How long
 the transcripts themselves are kept is up to Claude Code, not Trax.
 
+Just after launch, running sessions are listed first. Trax then reads the ended ones, which can take a few seconds if
+they are long; the sidebar says *Loading sessions…* until they are in.
+
 **Session rows** show a status dot and badges:
 
 | Marker | Meaning |
