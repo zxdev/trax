@@ -82,6 +82,28 @@ import Testing
         #expect(TranscriptIndex().info(for: f).title == "Fix the login bug")
     }
 
+    @Test func titlesPreferARenameThenClaudesThenTheFirstPrompt() throws {
+        let t = TempDir()
+        func own(_ s: String) -> String { line(["type": "custom-title", "customTitle": s, "sessionId": "s"]) }
+        func ai(_ s: String) -> String { line(["type": "ai-title", "aiTitle": s, "sessionId": "s"]) }
+        let f = t.write("s.jsonl", line(["type": "user", "message": ["content": "Fix the login bug"]]) + "\n")
+        let index = TranscriptIndex()
+        #expect(index.info(for: f).title == "Fix the login bug")
+
+        // Each record is appended to a file already read once, as in a running session.
+        func title(after record: String) throws -> String? {
+            let h = try FileHandle(forWritingTo: f); try h.seekToEnd()
+            try h.write(contentsOf: Data((record + "\n").utf8)); try h.close()
+            return index.info(for: f).title
+        }
+        #expect(try title(after: ai("Login fix")) == "Login fix")
+        #expect(try title(after: own("Mine")) == "Mine")
+        #expect(try title(after: ai("Claude's newer title")) == "Mine")
+        #expect(try title(after: own("Renamed again")) == "Renamed again")
+        #expect(try title(after: own(" ")) == "Claude's newer title")
+        #expect(TranscriptIndex().info(for: f).title == "Claude's newer title")     // same when read in one go
+    }
+
     @Test func ignoresGarbageLines() {
         let t = TempDir()
         let f = t.write("s.jsonl", "not json\n{\"truncated\":\n" + line(["type": "assistant", "message": ["id": "a", "usage": ["output_tokens": 3]]]) + "\n")

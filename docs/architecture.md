@@ -77,6 +77,9 @@ wrongly claim an unrelated Claude in the same folder.
 *Project paths* come from the `cwd` recorded inside a transcript, not from the directory name, because the
 directory name encodes `/` and `-` identically and is lossy.
 
+**Titles.** A running session shows the name in Claude's live-session list. Otherwise the title comes from the transcript:
+the last `custom-title` record (`/rename`), else the last `ai-title`, else the first prompt. A fork's own name comes first.
+
 **Token accounting** (`TranscriptIndex`) parses transcripts incrementally: it remembers the byte offset and reads only
 what was appended, holding back an incomplete last line. Usage is keyed by API message id, because one response is
 written once per content block with the same id; the last record wins. Subagent runs come from `Agent`/`Task`

@@ -19,7 +19,13 @@ final class TranscriptIndex: @unchecked Sendable {
         var runs: [String: SubagentRun] = [:]
         var runOrder: [String] = []
         var cwd: String?
-        var title: String?
+        var renamed: String?                             // the user's /rename
+        var generated: String?                           // Claude's own title for the session
+        var firstPrompt: String?
+
+        var title: String? {
+            [renamed, generated, firstPrompt].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
+        }
     }
 
     private var files: [String: FileState] = [:]
@@ -64,8 +70,10 @@ final class TranscriptIndex: @unchecked Sendable {
     private func ingest(_ line: Data, into st: inout FileState) {
         guard let obj = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else { return }
         if st.cwd == nil, let cwd = obj["cwd"] as? String { st.cwd = cwd }
-        guard let message = obj["message"] as? [String: Any] else { return }
         let type = obj["type"] as? String
+        if type == "custom-title" { st.renamed = obj["customTitle"] as? String ?? st.renamed }
+        if type == "ai-title" { st.generated = obj["aiTitle"] as? String ?? st.generated }
+        guard let message = obj["message"] as? [String: Any] else { return }
 
         if type == "assistant" {
             if let u = message["usage"] as? [String: Any] {
@@ -89,9 +97,9 @@ final class TranscriptIndex: @unchecked Sendable {
                 st.runOrder.append(id)
             }
         } else if type == "user" {
-            if st.title == nil, obj["isMeta"] as? Bool != true,
+            if st.firstPrompt == nil, obj["isMeta"] as? Bool != true,
                let text = message["content"] as? String, !text.hasPrefix("<") {
-                st.title = String(text.split(separator: "\n").first?.prefix(80) ?? "")
+                st.firstPrompt = String(text.split(separator: "\n").first?.prefix(80) ?? "")
             }
             // Background agents report completion later as a user message:
             // <task-notification><tool-use-id>…</tool-use-id><status>completed|failed</status>…

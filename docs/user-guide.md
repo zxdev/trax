@@ -53,6 +53,9 @@ Skills & Tools. Your choice of view is remembered; the search text and filters r
 words, in either view. It doesn't search what was said in them. In *Projects*, matching projects open even if collapsed,
 and Teammates, Forges and Skills & Tools are hidden until you clear the box.
 
+**Titles.** A session shows the name you gave it, else the title Claude gave it, else your first prompt. To rename one,
+type `/rename <new name>` in the session. A fork always shows the name you chose when forking.
+
 **Waiting for you.** While any session needs your input, it is listed above everything else in the sidebar; click it to
 go to it. This includes sessions running outside Trax (marked `EXTERNAL`), which the Dock badge doesn't count.
 
